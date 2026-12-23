@@ -47,17 +47,26 @@
     }
     .row { display: flex; gap: 8px; flex-wrap: wrap; }
     .row > * { flex: 1; min-width: 120px; }
-    button, select {
+    .inline-row { display: flex; gap: 8px; align-items: stretch; }
+    button, select, input[type="number"] {
       width: 100%;
-      min-height: 48px;
+      min-height: 46px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: #21262d;
       color: var(--text);
-      font-size: 0.98rem;
+      font-size: 0.95rem;
       font-weight: 600;
-      padding: 10px 12px;
+      padding: 9px 12px;
       cursor: pointer;
+    }
+    input[type="number"] {
+      background: #0d1117;
+      min-height: 38px;
+      padding: 6px 8px;
+      font-size: 0.9rem;
+      cursor: text;
+      font-variant-numeric: tabular-nums;
     }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -80,6 +89,46 @@
     }
     .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
     .stat-val { font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+    /* Graph Header & Toggle */
+    .graph-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .graph-title { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .segmented {
+      display: inline-flex;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .segmented button {
+      width: auto;
+      min-height: 28px;
+      padding: 3px 12px;
+      font-size: 0.78rem;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+    }
+    .segmented button.active-rr { background: var(--accent); color: #fff; }
+    .segmented button.active-hr { background: var(--red); color: #fff; }
+
+    canvas {
+      width: 100%;
+      height: 130px;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: block;
+    }
+
+    .control-group { margin: 10px 0; }
     .phase-banner {
       text-align: center;
       padding: 12px;
@@ -88,18 +137,39 @@
       border: 1px solid var(--border);
       margin-bottom: 10px;
     }
-    .phase-title { font-size: 1.1rem; font-weight: 700; }
-    .phase-timer { font-size: 2.1rem; font-weight: 800; font-variant-numeric: tabular-nums; margin: 2px 0; }
-    .phase-hint { font-size: 0.85rem; color: var(--muted); }
+    .phase-title { font-size: 1.05rem; font-weight: 700; }
+    .phase-countdown {
+      font-size: 2.5rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+      margin-top: 4px;
+    }
+    .phase-chrono {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      margin: 4px 0 6px;
+    }
+    .phase-hint { font-size: 0.83rem; color: var(--muted); }
     .phase-stand { border-color: var(--amber); background: rgba(210,153,34,0.12); }
     .phase-record { border-color: var(--green); background: rgba(63,185,80,0.1); }
-    canvas {
-      width: 100%;
-      height: 90px;
+    .hero-score {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       background: #0d1117;
       border: 1px solid var(--border);
-      border-radius: 8px;
-      display: block;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin: 10px 0;
+    }
+    .hero-score .big {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--green);
+      font-variant-numeric: tabular-nums;
     }
     .metrics-grid {
       display: grid;
@@ -113,10 +183,108 @@
       border-radius: 8px;
       padding: 8px 10px;
     }
-    .metric-item .k { font-size: 0.75rem; color: var(--muted); }
-    .metric-item .v { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .warn-text { color: var(--amber); font-size: 0.85rem; margin: 6px 0; }
-    .ok-text { color: var(--green); font-size: 0.85rem; margin: 6px 0; }
+    .metric-item .k { font-size: 0.74rem; color: var(--muted); }
+    .metric-item .v { font-size: 1.12rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    table.idx-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+    }
+    table.idx-table th, table.idx-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+    table.idx-table th:first-child, table.idx-table td:first-child {
+      text-align: left;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    table.idx-table th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+
+    /* Challenge Models Card */
+    .challenge-params {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin: 10px 0;
+    }
+    .param-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .param-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .model-box {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+    }
+    .model-box:last-child { margin-bottom: 0; }
+    .model-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .model-name { font-size: 0.92rem; font-weight: 700; }
+    .model-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #21262d;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .dist-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 8px 0 6px;
+      text-align: center;
+    }
+    .dist-pill {
+      background: #161b22;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 4px;
+    }
+    .dist-pill .sport { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; }
+    .dist-pill .km { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 1px; }
+    .dist-pill.dim { opacity: 0.42; }
+    .tier-red { border-color: rgba(248,81,73,0.6); background: rgba(248,81,73,0.08); }
+    .tier-red .model-tag { background: rgba(248,81,73,0.2); color: var(--red); }
+    .tier-amber { border-color: rgba(210,153,34,0.6); background: rgba(210,153,34,0.08); }
+    .tier-amber .model-tag { background: rgba(210,153,34,0.2); color: var(--amber); }
+    .tier-green { border-color: rgba(63,185,80,0.55); background: rgba(63,185,80,0.07); }
+    .tier-green .model-tag { background: rgba(63,185,80,0.2); color: var(--green); }
+    .tier-super { border-color: rgba(56,139,253,0.65); background: rgba(56,139,253,0.1); }
+    .tier-super .model-tag { background: rgba(56,139,253,0.25); color: #79c0ff; }
+    .guardrail-box {
+      background: rgba(210,153,34,0.12);
+      border: 1px solid rgba(210,153,34,0.45);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      color: var(--amber);
+      margin-bottom: 10px;
+    }
+
+    .warn-text { color: var(--amber); font-size: 0.84rem; margin: 6px 0; }
+    .ok-text { color: var(--green); font-size: 0.84rem; margin: 6px 0; }
     textarea {
       width: 100%;
       height: 150px;
@@ -138,12 +306,22 @@
       font-size: 0.85rem;
     }
     .history-item:last-child { border-bottom: none; }
-    .small { font-size: 0.8rem; color: var(--muted); }
-    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    .small { font-size: 0.78rem; color: var(--muted); }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
     .hidden { display: none; }
+    .sr-only {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
+  <input id="iosHapticSwitch" class="sr-only" type="checkbox" switch />
+  <label id="iosHapticLabel" class="sr-only" for="iosHapticSwitch">Haptic</label>
+
   <h1>
     <span>Morning HRV Logger</span>
     <span id="bleBadge" class="badge">Disconnected</span>
@@ -161,7 +339,7 @@
     </div>
   </div>
 
-  <!-- Live Telemetry + Protocol Card -->
+  <!-- Live Telemetry + 1-Minute Graph + Protocol Card -->
   <div class="card">
     <div class="live-grid">
       <div class="stat-box">
@@ -178,9 +356,18 @@
       </div>
     </div>
 
-    <canvas id="rrCanvas" width="520" height="90"></canvas>
+    <!-- 1-Minute Graph with R-R / HR Toggle -->
+    <div class="graph-header">
+      <span id="graphTitle" class="graph-title">Last 60 s &middot; R-R (ms)</span>
+      <div class="segmented" role="group" aria-label="Graph metric">
+        <button id="modeRrBtn" class="active-rr" type="button">R-R</button>
+        <button id="modeHrBtn" type="button">HR</button>
+      </div>
+    </div>
+    <canvas id="rrCanvas"></canvas>
 
-    <div style="margin: 12px 0;">
+    <!-- Protocol & Sequence Cue Selector -->
+    <div class="control-group">
       <label for="protocolSelect">Protocol</label>
       <select id="protocolSelect">
         <option value="orthostatic">Orthostatic Test (6:00 — 1m settle, 2m supine, 3m stand)</option>
@@ -189,9 +376,25 @@
       </select>
     </div>
 
+    <div class="control-group">
+      <label for="cueModeSelect">End-of-Sequence Alert</label>
+      <div class="inline-row">
+        <select id="cueModeSelect" style="flex: 1;">
+          <option value="both">Sound + Vibration</option>
+          <option value="sound">Sound Only</option>
+          <option value="vibrate">Vibration Only</option>
+          <option value="none">Off (Silent)</option>
+        </select>
+        <button id="testCueBtn" type="button" style="width: auto; min-width: 78px;">Test</button>
+      </div>
+      <div id="cueNote" class="small" style="margin-top:4px;"></div>
+    </div>
+
+    <!-- Countdown (Primary) + Chronometer Below (Smaller) -->
     <div id="phaseBanner" class="phase-banner">
       <div id="phaseTitle" class="phase-title">Ready</div>
-      <div id="phaseTimer" class="phase-timer">00:00</div>
+      <div id="phaseCountdown" class="phase-countdown">01:00</div>
+      <div id="phaseChrono" class="phase-chrono">Chrono 00:00 / 06:00</div>
       <div id="phaseHint" class="phase-hint">Select protocol and tap Start when in position.</div>
     </div>
 
@@ -202,16 +405,20 @@
     </div>
   </div>
 
-  <!-- Results & Export Card -->
+  <!-- Results & HRV Indices Card -->
   <div id="resultsCard" class="card hidden">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <strong>Session Summary</strong>
+      <strong>HRV Indices &amp; Summary</strong>
       <span id="sessionDateLabel" class="small"></span>
     </div>
     <div id="qualityMsg"></div>
-    <div id="metricsGrid" class="metrics-grid"></div>
+    <div id="heroScoreBox" class="hero-score hidden"></div>
+    <div id="metricsContainer"></div>
+    <div class="small" style="margin-bottom:10px;">
+      HRV Score = (ln(rMSSD) / 6.5) &times; 100 &middot; HTI = Task Force 7.8125 ms bins &middot; SI = Kubios &radic;Baevsky (50 ms bins).
+    </div>
 
-    <div class="row" style="margin-top:8px;">
+    <div class="row">
       <button id="shareCsvBtn" class="primary">Share / Save CSV</button>
       <button id="copyCsvBtn">Copy CSV</button>
     </div>
@@ -222,6 +429,57 @@
     <button id="toggleRawBtn" class="sub-btn">Show / Hide Raw CSV Text</button>
     <div id="exportStatus" class="small" style="margin-top:6px;"></div>
     <textarea id="rawCsvBox" class="hidden" readonly></textarea>
+  </div>
+
+  <!-- Challenge Distance Models Comparison Card -->
+  <div id="challengeCard" class="card hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <strong>Challenge Distance Models</strong>
+      <div id="challengeSourceToggle" class="segmented hidden" role="group" aria-label="Orthostatic metric source">
+        <button id="srcSupineBtn" class="active-rr" type="button">Supine</button>
+        <button id="srcStandBtn" type="button">Stand</button>
+      </div>
+    </div>
+    <div id="challengeSubtitle" class="small" style="margin-top:3px;"></div>
+
+    <!-- Adjustable Challenge Parameters for Testing -->
+    <div class="challenge-params">
+      <div class="param-grid-3">
+        <div>
+          <label for="baseRunInput">Base Run (km)</label>
+          <input id="baseRunInput" type="number" step="0.5" min="1" value="10" />
+        </div>
+        <div>
+          <label for="baseBikeInput">Base Bike (km)</label>
+          <input id="baseBikeInput" type="number" step="1" min="5" value="40" />
+        </div>
+        <div>
+          <label for="baseSwimInput">Base Swim (km)</label>
+          <input id="baseSwimInput" type="number" step="0.1" min="0.5" value="2.5" />
+        </div>
+      </div>
+
+      <label for="baselineModeSelect">Baseline for Models 2 &amp; 3</label>
+      <select id="baselineModeSelect" style="min-height:38px; font-size:0.84rem; padding:6px 10px;">
+        <option value="auto">Auto (30-day saved history if &ge;3, else Test values)</option>
+        <option value="manual">Manual Test Baseline (override)</option>
+      </select>
+
+      <div id="manualBaselineRow" class="param-grid-2">
+        <div>
+          <label for="manualMuInput">Test Baseline &mu; (ln)</label>
+          <input id="manualMuInput" type="number" step="0.05" min="2.0" max="5.5" value="4.30" />
+        </div>
+        <div>
+          <label for="manualSdInput">Test Baseline SD (ln)</label>
+          <input id="manualSdInput" type="number" step="0.01" min="0.05" max="1.0" value="0.25" />
+        </div>
+      </div>
+      <div id="baselineStatusNote" class="small" style="margin-top:6px;"></div>
+    </div>
+
+    <div id="challengeGuardrail" class="guardrail-box hidden"></div>
+    <div id="challengeModelsOut"></div>
   </div>
 
   <!-- Local Saved History -->
@@ -235,10 +493,11 @@
 
 <script>
 (() => {
-  // Standard BLE UUIDs for Heart Rate Service & Measurement
   const HR_SERVICE_UUID = 0x180D;
   const HR_MEASUREMENT_UUID = 0x2A37;
-  const STORAGE_KEY = "morning_hrv_sessions_v1";
+  const STORAGE_KEY = "morning_hrv_sessions_v2";
+  const PREFS_KEY = "morning_hrv_prefs_v1";
+  const GRAPH_WINDOW_SEC = 60;
 
   // State
   let bleDevice = null;
@@ -248,14 +507,28 @@
 
   let isRecording = false;
   let protocol = "orthostatic";
+  let cueMode = "both";
+  let graphMetric = "rr";
+  let challengeSource = "supine"; // "supine" | "stand" for orthostatic
+  let challengePrefs = {
+    baseRun: 10,
+    baseBike: 40,
+    baseSwim: 2.5,
+    baselineMode: "auto",
+    manualMu: 4.30,
+    manualSd: 0.25
+  };
+
   let recordStartWallMs = 0;
   let cumulativeRrSec = 0;
-  let standTimeSec = null;
+  let standRrSec = null;
+  let standWallSec = null;
   let lastCueStage = "";
   let timerInterval = null;
+  let graphInterval = null;
 
-  let beats = [];        // { idx, iso, wall_s, rr_time_s, rr_ms, hr_bpm, phase, stand_marker }
-  let liveRrBuffer = []; // Last 60 R-R values for sparkline
+  let beats = [];
+  let livePlotBuffer = [];
   let latestSession = null;
 
   // DOM Elements
@@ -268,10 +541,18 @@
   const liveHrEl = $("liveHr");
   const liveRrEl = $("liveRr");
   const beatCountEl = $("beatCount");
+  const graphTitle = $("graphTitle");
+  const modeRrBtn = $("modeRrBtn");
+  const modeHrBtn = $("modeHrBtn");
   const protocolSelect = $("protocolSelect");
+  const cueModeSelect = $("cueModeSelect");
+  const testCueBtn = $("testCueBtn");
+  const cueNote = $("cueNote");
+  const iosHapticLabel = $("iosHapticLabel");
   const phaseBanner = $("phaseBanner");
   const phaseTitle = $("phaseTitle");
-  const phaseTimer = $("phaseTimer");
+  const phaseCountdown = $("phaseCountdown");
+  const phaseChrono = $("phaseChrono");
   const phaseHint = $("phaseHint");
   const startBtn = $("startBtn");
   const standBtn = $("standBtn");
@@ -279,14 +560,94 @@
   const resultsCard = $("resultsCard");
   const sessionDateLabel = $("sessionDateLabel");
   const qualityMsg = $("qualityMsg");
-  const metricsGrid = $("metricsGrid");
+  const heroScoreBox = $("heroScoreBox");
+  const metricsContainer = $("metricsContainer");
   const rawCsvBox = $("rawCsvBox");
   const exportStatus = $("exportStatus");
   const historyList = $("historyList");
+
+  // Challenge DOM
+  const challengeCard = $("challengeCard");
+  const challengeSourceToggle = $("challengeSourceToggle");
+  const srcSupineBtn = $("srcSupineBtn");
+  const srcStandBtn = $("srcStandBtn");
+  const challengeSubtitle = $("challengeSubtitle");
+  const baseRunInput = $("baseRunInput");
+  const baseBikeInput = $("baseBikeInput");
+  const baseSwimInput = $("baseSwimInput");
+  const baselineModeSelect = $("baselineModeSelect");
+  const manualMuInput = $("manualMuInput");
+  const manualSdInput = $("manualSdInput");
+  const baselineStatusNote = $("baselineStatusNote");
+  const challengeGuardrail = $("challengeGuardrail");
+  const challengeModelsOut = $("challengeModelsOut");
+
   const canvas = $("rrCanvas");
   const ctx = canvas.getContext("2d");
 
-  // --- Audio Cues (Web Audio API unlocked on user gesture for iOS) ---
+  const hasWebVibrate = typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+
+  // --- Formatting & Math Helpers ---
+  function formatMMSS(sec, roundUp = false) {
+    const s = Math.max(0, roundUp ? Math.ceil(sec) : Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  }
+
+  function fmt(v, d = 1) {
+    return v !== null && v !== undefined && !Number.isNaN(v) ? v.toFixed(d) : "--";
+  }
+
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function roundHalf(v) { return Math.round(v * 2) / 2; }
+  function roundTenth(v) { return Math.round(v * 10) / 10; }
+
+  // --- Preferences ---
+  function loadPrefs() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
+      if (["both", "sound", "vibrate", "none"].includes(saved.cueMode)) {
+        cueMode = saved.cueMode;
+        cueModeSelect.value = cueMode;
+      }
+      if (["rr", "hr"].includes(saved.graphMetric)) {
+        graphMetric = saved.graphMetric;
+      }
+      if (saved.challengePrefs) {
+        challengePrefs = { ...challengePrefs, ...saved.challengePrefs };
+      }
+    } catch (_) {}
+    baseRunInput.value = challengePrefs.baseRun;
+    baseBikeInput.value = challengePrefs.baseBike;
+    baseSwimInput.value = challengePrefs.baseSwim;
+    baselineModeSelect.value = challengePrefs.baselineMode;
+    manualMuInput.value = challengePrefs.manualMu;
+    manualSdInput.value = challengePrefs.manualSd;
+
+    updateCueNote();
+    updateGraphToggleUI();
+  }
+
+  function savePrefs() {
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ cueMode, graphMetric, challengePrefs }));
+    } catch (_) {}
+  }
+
+  function updateCueNote() {
+    if ((cueMode === "vibrate" || cueMode === "both") && !hasWebVibrate) {
+      cueNote.textContent = "Note: iPhone/Bluefy restricts web timer vibration — keep Silent Switch OFF for reliable audio cues.";
+    } else if (cueMode === "sound" || cueMode === "both") {
+      cueNote.textContent = "On iPhone, switch the side Silent Switch OFF so audio cues play.";
+    } else if (cueMode === "vibrate") {
+      cueNote.textContent = "Vibration cues active at the end of every sequence.";
+    } else {
+      cueNote.textContent = "Visual countdown only (no sound or vibration).";
+    }
+  }
+
+  // --- Audio & Vibration Cues ---
   function unlockAudio() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
@@ -294,8 +655,9 @@
     if (audioCtx.state === "suspended") audioCtx.resume();
   }
 
-  function beep(freq = 660, durationMs = 180, count = 1) {
+  function playTone(freq, durationMs, count) {
     if (!audioCtx) return;
+    if (audioCtx.state === "suspended") audioCtx.resume();
     for (let i = 0; i < count; i++) {
       const start = audioCtx.currentTime + i * ((durationMs + 110) / 1000);
       const osc = audioCtx.createOscillator();
@@ -303,7 +665,7 @@
       osc.type = "sine";
       osc.frequency.setValueAtTime(freq, start);
       gain.gain.setValueAtTime(0.001, start);
-      gain.gain.exponentialRampToValueAtTime(0.25, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.28, start + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.001, start + durationMs / 1000);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
@@ -312,12 +674,33 @@
     }
   }
 
+  function playVibration(pattern) {
+    if (hasWebVibrate) {
+      try { navigator.vibrate(pattern); } catch (_) {}
+      return;
+    }
+    try { iosHapticLabel.click(); } catch (_) {}
+  }
+
+  function triggerCue(kind) {
+    if (cueMode === "none") return;
+    const wantSound = cueMode === "sound" || cueMode === "both";
+    const wantVibe = cueMode === "vibrate" || cueMode === "both";
+    const profiles = {
+      start:      { freq: 520, dur: 120, count: 1, vibe: [100] },
+      transition: { freq: 660, dur: 160, count: 1, vibe: [220] },
+      stand:      { freq: 920, dur: 180, count: 2, vibe: [220, 100, 220] },
+      finish:     { freq: 880, dur: 220, count: 3, vibe: [220, 100, 220, 100, 420] }
+    };
+    const p = profiles[kind] || profiles.transition;
+    if (wantSound) playTone(p.freq, p.dur, p.count);
+    if (wantVibe) playVibration(p.vibe);
+  }
+
   async function requestWakeLock() {
     try {
-      if ("wakeLock" in navigator) {
-        wakeLock = await navigator.wakeLock.request("screen");
-      }
-    } catch (_) { /* Bluefy may not expose WakeLock; ignore gracefully */ }
+      if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");
+    } catch (_) {}
   }
 
   function releaseWakeLock() {
@@ -327,10 +710,153 @@
     }
   }
 
+  function resetIdleBanner() {
+    const p = protocolSelect.value;
+    phaseBanner.className = "phase-banner";
+    phaseTitle.textContent = "Ready";
+    if (p === "orthostatic") {
+      phaseCountdown.textContent = "01:00";
+      phaseChrono.textContent = "Chrono 00:00 / 06:00";
+    } else if (p === "seated") {
+      phaseCountdown.textContent = "01:00";
+      phaseChrono.textContent = "Chrono 00:00 / 02:00";
+    } else {
+      phaseCountdown.textContent = "00:00";
+      phaseChrono.textContent = "Free Record (Manual Stop)";
+    }
+    phaseHint.textContent = "Select protocol and tap Start when in position.";
+  }
+
+  // --- 1-Minute Live Graph (R-R vs HR Toggle) ---
+  function updateGraphToggleUI() {
+    modeRrBtn.className = graphMetric === "rr" ? "active-rr" : "";
+    modeHrBtn.className = graphMetric === "hr" ? "active-hr" : "";
+    graphTitle.textContent = graphMetric === "rr"
+      ? "Last 60 s · R-R (ms)"
+      : "Last 60 s · Instant HR (bpm)";
+    drawLiveGraph();
+  }
+
+  function drawLiveGraph() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(260, Math.floor(rect.width || 520));
+    const cssH = Math.max(100, Math.floor(rect.height || 130));
+
+    if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+      canvas.width = cssW * dpr;
+      canvas.height = cssH * dpr;
+    }
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    const padL = 42, padR = 10, padT = 10, padB = 20;
+    const plotW = cssW - padL - padR;
+    const plotH = cssH - padT - padB;
+
+    const nowSec = performance.now() / 1000;
+    const tStart = nowSec - GRAPH_WINDOW_SEC;
+
+    while (livePlotBuffer.length && livePlotBuffer[0].t < nowSec - 65) {
+      livePlotBuffer.shift();
+    }
+
+    const visible = livePlotBuffer.filter((p) => p.t >= tStart);
+    const values = visible
+      .map((p) => (graphMetric === "rr" ? p.rr : p.hr))
+      .filter((v) => v !== null && !Number.isNaN(v));
+
+    let yMin, yMax;
+    if (graphMetric === "rr") {
+      if (values.length) {
+        const mn = Math.min(...values);
+        const mx = Math.max(...values);
+        const pad = Math.max(40, (mx - mn) * 0.15);
+        yMin = Math.floor((mn - pad) / 25) * 25;
+        yMax = Math.ceil((mx + pad) / 25) * 25;
+      } else {
+        yMin = 600; yMax = 1200;
+      }
+    } else {
+      if (values.length) {
+        const mn = Math.min(...values);
+        const mx = Math.max(...values);
+        const pad = Math.max(4, (mx - mn) * 0.15);
+        yMin = Math.max(30, Math.floor((mn - pad) / 5) * 5);
+        yMax = Math.ceil((mx + pad) / 5) * 5;
+      } else {
+        yMin = 40; yMax = 100;
+      }
+    }
+    if (yMax <= yMin) yMax = yMin + 10;
+    const yMid = (yMin + yMax) / 2;
+
+    ctx.font = "10px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textBaseline = "middle";
+    [
+      { val: yMax, y: padT },
+      { val: yMid, y: padT + plotH / 2 },
+      { val: yMin, y: padT + plotH }
+    ].forEach((g) => {
+      ctx.strokeStyle = "rgba(139,148,158,0.18)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, g.y);
+      ctx.lineTo(cssW - padR, g.y);
+      ctx.stroke();
+
+      ctx.fillStyle = "#8b949e";
+      ctx.textAlign = "right";
+      ctx.fillText(String(Math.round(g.val)), padL - 6, g.y);
+    });
+
+    const midX = padL + plotW / 2;
+    ctx.strokeStyle = "rgba(139,148,158,0.12)";
+    ctx.beginPath();
+    ctx.moveTo(midX, padT);
+    ctx.lineTo(midX, padT + plotH);
+    ctx.stroke();
+
+    ctx.fillStyle = "#8b949e";
+    ctx.textBaseline = "top";
+    ctx.textAlign = "left";
+    ctx.fillText("-60s", padL, padT + plotH + 5);
+    ctx.textAlign = "center";
+    ctx.fillText("-30s", midX, padT + plotH + 5);
+    ctx.textAlign = "right";
+    ctx.fillText("Now", cssW - padR, padT + plotH + 5);
+
+    if (visible.length >= 2) {
+      ctx.strokeStyle = graphMetric === "rr" ? "#388bfd" : "#f85149";
+      ctx.lineWidth = 2;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      let started = false;
+      for (const p of visible) {
+        const val = graphMetric === "rr" ? p.rr : p.hr;
+        if (val === null || Number.isNaN(val)) continue;
+        const x = padL + ((p.t - tStart) / GRAPH_WINDOW_SEC) * plotW;
+        const y = padT + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
+        if (!started) { ctx.moveTo(x, y); started = true; }
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "rgba(139,148,158,0.6)";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Waiting for live sensor stream...", padL + plotW / 2, padT + plotH / 2);
+    }
+
+    ctx.restore();
+  }
+
   // --- BLE Connection & 0x2A37 Parsing ---
   async function connectBLE(acceptAll = false) {
     if (!navigator.bluetooth) {
-      statusMsg.textContent = "Web Bluetooth not available. Open this GitHub Pages HTTPS URL inside Bluefy on iPhone (or Chrome/Edge on desktop).";
+      statusMsg.textContent = "Web Bluetooth not available. Open this GitHub Pages URL inside Bluefy on iPhone (or Chrome/Edge on desktop).";
       return;
     }
     try {
@@ -357,6 +883,8 @@
       connectAllBtn.disabled = true;
       disconnectBtn.disabled = false;
       startBtn.disabled = false;
+
+      if (!graphInterval) graphInterval = setInterval(drawLiveGraph, 500);
     } catch (err) {
       statusMsg.textContent = `Connection failed: ${err.message || err}`;
     }
@@ -374,9 +902,7 @@
   }
 
   function disconnectBLE() {
-    if (bleDevice && bleDevice.gatt.connected) {
-      bleDevice.gatt.disconnect();
-    }
+    if (bleDevice && bleDevice.gatt.connected) bleDevice.gatt.disconnect();
   }
 
   function parseHeartRatePacket(dataView) {
@@ -396,15 +922,13 @@
       hrBpm = dataView.getUint8(offset);
       offset += 1;
     }
-
-    // Skip optional Energy Expended (uint16) if flag bit 3 is set
     if (energyPresent) offset += 2;
 
     const rrMsList = [];
     if (rrPresent) {
       while (offset + 1 < dataView.byteLength) {
         const rrRaw = dataView.getUint16(offset, true);
-        rrMsList.push((rrRaw * 1000) / 1024); // BLE spec: 1/1024 s ticks -> ms
+        rrMsList.push((rrRaw * 1000) / 1024);
         offset += 2;
       }
     }
@@ -421,53 +945,43 @@
       statusMsg.textContent = "Signal active. Ready to start recording.";
     }
 
+    const nowSec = performance.now() / 1000;
     const nowIso = new Date().toISOString();
     const wallSec = isRecording ? (performance.now() - recordStartWallMs) / 1000 : 0;
 
-    for (const rrMs of parsed.rrMsList) {
-      liveRrEl.textContent = Math.round(rrMs);
-      liveRrBuffer.push(rrMs);
-      if (liveRrBuffer.length > 60) liveRrBuffer.shift();
+    if (parsed.rrMsList.length > 0) {
+      const totalPacketSec = parsed.rrMsList.reduce((a, b) => a + b / 1000, 0);
+      let cursorSec = nowSec - totalPacketSec;
 
-      if (isRecording) {
-        cumulativeRrSec += rrMs / 1000;
-        const phase = getPhaseLabel(cumulativeRrSec);
-        beats.push({
-          idx: beats.length + 1,
-          iso: nowIso,
-          wall_s: Number(wallSec.toFixed(3)),
-          rr_time_s: Number(cumulativeRrSec.toFixed(3)),
-          rr_ms: Number(rrMs.toFixed(2)),
-          hr_bpm: parsed.hrBpm,
-          phase,
-          stand_marker: 0
-        });
-        beatCountEl.textContent = beats.length;
+      for (const rrMs of parsed.rrMsList) {
+        cursorSec += rrMs / 1000;
+        liveRrEl.textContent = Math.round(rrMs);
+        const instHr = rrMs > 0 ? 60000 / rrMs : parsed.hrBpm;
+        livePlotBuffer.push({ t: cursorSec, rr: rrMs, hr: instHr });
+
+        if (isRecording) {
+          cumulativeRrSec += rrMs / 1000;
+          beats.push({
+            idx: beats.length + 1,
+            iso: nowIso,
+            wall_s: Number(wallSec.toFixed(3)),
+            rr_time_s: Number(cumulativeRrSec.toFixed(3)),
+            rr_ms: Number(rrMs.toFixed(2)),
+            hr_bpm: parsed.hrBpm,
+            phase: getPhaseLabel(cumulativeRrSec),
+            stand_marker: 0
+          });
+          beatCountEl.textContent = beats.length;
+        }
       }
+    } else if (parsed.hrBpm > 0) {
+      livePlotBuffer.push({ t: nowSec, rr: null, hr: parsed.hrBpm });
     }
-    drawSparkline();
+
+    drawLiveGraph();
   }
 
-  function drawSparkline() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (liveRrBuffer.length < 2) return;
-    const min = Math.min(...liveRrBuffer, 550);
-    const max = Math.max(...liveRrBuffer, 1150);
-    const span = Math.max(max - min, 100);
-
-    ctx.strokeStyle = "#388bfd";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    liveRrBuffer.forEach((v, i) => {
-      const x = (i / (liveRrBuffer.length - 1)) * (canvas.width - 12) + 6;
-      const y = canvas.height - 8 - ((v - min) / span) * (canvas.height - 16);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-  }
-
-  // --- Protocol Execution ---
+  // --- Protocol Clock & Sequence-End Cues ---
   function getPhaseLabel(t) {
     if (protocol === "seated") {
       if (t < 60) return "Discard";
@@ -475,7 +989,7 @@
       return "Discard";
     }
     if (protocol === "orthostatic") {
-      const st = standTimeSec !== null ? standTimeSec : 180;
+      const st = standRrSec !== null ? standRrSec : 180;
       if (t < 60) return "Discard";
       if (t < st) return "Supine";
       if (t < st + 30) return "Peak";
@@ -483,18 +997,10 @@
       if (t <= st + 180) return "Stand";
       return "Discard";
     }
-    // Free record
-    if (standTimeSec === null) return t < 60 ? "Discard" : "Supine";
-    if (t < standTimeSec + 30) return "Peak";
-    if (t < standTimeSec + 90) return "Transition";
+    if (standRrSec === null) return t < 60 ? "Discard" : "Supine";
+    if (t < standRrSec + 30) return "Peak";
+    if (t < standRrSec + 90) return "Transition";
     return "Stand";
-  }
-
-  function formatMMSS(sec) {
-    const s = Math.max(0, Math.floor(sec));
-    const m = Math.floor(s / 60);
-    const r = s % 60;
-    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
   }
 
   function startProtocol() {
@@ -505,7 +1011,8 @@
     isRecording = true;
     beats = [];
     cumulativeRrSec = 0;
-    standTimeSec = null;
+    standRrSec = null;
+    standWallSec = null;
     lastCueStage = "start";
     recordStartWallMs = performance.now();
 
@@ -516,104 +1023,123 @@
     standBtn.classList.toggle("hidden", protocol === "seated");
     standBtn.disabled = false;
     resultsCard.classList.add("hidden");
+    challengeCard.classList.add("hidden");
 
-    beep(520, 140, 1);
+    triggerCue("start");
     updateProtocolClock();
-    timerInterval = setInterval(updateProtocolClock, 250);
+    timerInterval = setInterval(updateProtocolClock, 200);
   }
 
   function markStandNow() {
-    if (!isRecording || standTimeSec !== null) return;
-    const t = cumulativeRrSec > 0 ? cumulativeRrSec : (performance.now() - recordStartWallMs) / 1000;
-    standTimeSec = Number(t.toFixed(2));
+    if (!isRecording || standWallSec !== null) return;
+    unlockAudio();
+    const elapsed = (performance.now() - recordStartWallMs) / 1000;
+    standWallSec = elapsed;
+    standRrSec = Number((cumulativeRrSec > 0 ? cumulativeRrSec : elapsed).toFixed(2));
     if (beats.length > 0) beats[beats.length - 1].stand_marker = 1;
     standBtn.disabled = true;
-    lastCueStage = "stand_marked";
-    beep(880, 160, 2);
+    lastCueStage = "ortho_peak";
+    triggerCue("stand");
     updateProtocolClock();
   }
 
   function updateProtocolClock() {
     if (!isRecording) return;
     const elapsed = (performance.now() - recordStartWallMs) / 1000;
-    phaseTimer.textContent = formatMMSS(elapsed);
     phaseBanner.className = "phase-banner";
 
     if (protocol === "seated") {
+      phaseChrono.textContent = `Chrono ${formatMMSS(elapsed)} / 02:00`;
       if (elapsed < 60) {
         phaseTitle.textContent = "1. Stabilize (Seated)";
-        phaseHint.textContent = "Sit upright, relax, breathe naturally. First 60 s discarded.";
+        phaseCountdown.textContent = formatMMSS(60 - elapsed, true);
+        phaseHint.textContent = "Sit upright, relax, natural breathing. First 60 s discarded.";
       } else if (elapsed < 120) {
         if (lastCueStage !== "seated_rec") {
           lastCueStage = "seated_rec";
-          beep(660, 150, 1);
+          triggerCue("transition");
         }
         phaseBanner.classList.add("phase-record");
         phaseTitle.textContent = "2. Recording Seated Window";
-        phaseHint.textContent = `Hold still — ${Math.ceil(120 - elapsed)} s remaining.`;
+        phaseCountdown.textContent = formatMMSS(120 - elapsed, true);
+        phaseHint.textContent = "Stay still and breathe naturally until finish.";
       } else {
-        beep(880, 220, 3);
+        triggerCue("finish");
         stopProtocol(false);
       }
       return;
     }
 
     if (protocol === "orthostatic") {
-      const st = standTimeSec !== null ? standTimeSec : 180;
+      const st = standWallSec !== null ? standWallSec : 180;
       const total = st + 180;
+      phaseChrono.textContent = `Chrono ${formatMMSS(elapsed)} / ${formatMMSS(total)}`;
 
       if (elapsed < 60) {
         phaseTitle.textContent = "1. Stabilize (Lying Supine)";
+        phaseCountdown.textContent = formatMMSS(60 - elapsed, true);
         phaseHint.textContent = "Lie flat, quiet, natural breathing. First 60 s discarded.";
       } else if (elapsed < st) {
-        if (lastCueStage !== "supine_rec") {
-          lastCueStage = "supine_rec";
-          beep(660, 150, 1);
+        if (lastCueStage !== "ortho_supine") {
+          lastCueStage = "ortho_supine";
+          triggerCue("transition");
         }
         phaseBanner.classList.add("phase-record");
         phaseTitle.textContent = "2. Supine Analysis Window";
-        phaseHint.textContent = `Stay supine — stand cue in ${Math.ceil(st - elapsed)} s.`;
+        phaseCountdown.textContent = formatMMSS(st - elapsed, true);
+        phaseHint.textContent = "Countdown to stand-up cue.";
       } else if (elapsed < st + 30) {
-        if (standTimeSec === null) {
-          standTimeSec = Number((cumulativeRrSec || elapsed).toFixed(2));
+        if (standWallSec === null) {
+          standWallSec = elapsed;
+          standRrSec = Number((cumulativeRrSec > 0 ? cumulativeRrSec : elapsed).toFixed(2));
           if (beats.length > 0) beats[beats.length - 1].stand_marker = 1;
           standBtn.disabled = true;
         }
-        if (lastCueStage !== "stand_cue") {
-          lastCueStage = "stand_cue";
-          beep(920, 180, 2);
+        if (lastCueStage !== "ortho_peak") {
+          lastCueStage = "ortho_peak";
+          triggerCue("stand");
         }
         phaseBanner.classList.add("phase-stand");
-        phaseTitle.textContent = "3. STAND UP SMOOTHLY (Peak Window)";
-        phaseHint.textContent = "Stand relaxed, arms at sides, knees unlocked, natural breath.";
+        phaseTitle.textContent = "3. STAND UP SMOOTHLY (Peak)";
+        phaseCountdown.textContent = formatMMSS((st + 30) - elapsed, true);
+        phaseHint.textContent = "Arms relaxed, knees unlocked, natural breathing.";
       } else if (elapsed < st + 90) {
+        if (lastCueStage !== "ortho_transition") {
+          lastCueStage = "ortho_transition";
+          triggerCue("transition");
+        }
         phaseBanner.classList.add("phase-stand");
         phaseTitle.textContent = "4. Stabilizing Upright";
-        phaseHint.textContent = `Standing analysis starts in ${Math.ceil(st + 90 - elapsed)} s.`;
+        phaseCountdown.textContent = formatMMSS((st + 90) - elapsed, true);
+        phaseHint.textContent = "Countdown until standing HRV capture begins.";
       } else if (elapsed < total) {
-        if (lastCueStage !== "stand_rec") {
-          lastCueStage = "stand_rec";
-          beep(660, 150, 1);
+        if (lastCueStage !== "ortho_stand") {
+          lastCueStage = "ortho_stand";
+          triggerCue("transition");
         }
         phaseBanner.classList.add("phase-record");
         phaseTitle.textContent = "5. Standing Analysis Window";
-        phaseHint.textContent = `Stay still — ${Math.ceil(total - elapsed)} s remaining.`;
+        phaseCountdown.textContent = formatMMSS(total - elapsed, true);
+        phaseHint.textContent = "Hold still until final completion alert.";
       } else {
-        beep(880, 220, 3);
+        triggerCue("finish");
         stopProtocol(false);
       }
       return;
     }
 
-    // Free Record
-    phaseBanner.classList.add(standTimeSec === null ? "phase-record" : "phase-stand");
-    phaseTitle.textContent = standTimeSec === null ? "Free Recording (Supine/Seated)" : "Free Recording (Standing)";
-    phaseHint.textContent = standTimeSec === null
-      ? "Tap 'Mark Stand Now' when rising, or 'Stop & Analyze' when finished."
-      : `Stand marked at ${formatMMSS(standTimeSec)}. Tap Stop when ready.`;
+    // Free Record Mode
+    phaseBanner.classList.add(standWallSec === null ? "phase-record" : "phase-stand");
+    phaseTitle.textContent = standWallSec === null ? "Free Recording (Baseline)" : "Free Recording (Standing)";
+    phaseCountdown.textContent = formatMMSS(elapsed);
+    phaseChrono.textContent = standWallSec === null
+      ? "Manual mode — tap Mark Stand or Stop"
+      : `Post-stand ${formatMMSS(elapsed - standWallSec)} (marked at ${formatMMSS(standWallSec)})`;
+    phaseHint.textContent = "First 60 s discarded; stand analysis starts 90 s after marker.";
   }
 
   function stopProtocol(wasDisconnected = false) {
+    const finalElapsed = (performance.now() - recordStartWallMs) / 1000;
     isRecording = false;
     clearInterval(timerInterval);
     releaseWakeLock();
@@ -625,17 +1151,18 @@
 
     phaseBanner.className = "phase-banner";
     phaseTitle.textContent = wasDisconnected ? "Stopped (Disconnected)" : "Recording Complete";
-    phaseHint.textContent = `${beats.length} R-R intervals captured.`;
+    phaseCountdown.textContent = "00:00";
+    phaseChrono.textContent = `Final Chrono ${formatMMSS(finalElapsed)}`;
+    phaseHint.textContent = `${beats.length} R-R intervals captured and analyzed.`;
 
     if (beats.length < 10) {
       exportStatus.textContent = "Too few beats captured to analyze.";
       return;
     }
 
-    // Re-tag phases cleanly against final standTimeSec
     beats.forEach((b) => { b.phase = getPhaseLabel(b.rr_time_s); });
 
-    const summary = analyzeBeats(beats, protocol, standTimeSec);
+    const summary = analyzeBeats(beats, protocol, standRrSec);
     const csv = buildCsv(beats);
     const dateIso = new Date().toISOString();
 
@@ -643,7 +1170,7 @@
       id: Date.now(),
       dateIso,
       protocol,
-      standTimeSec,
+      standTimeSec: standRrSec,
       beatCount: beats.length,
       summary,
       csv
@@ -654,7 +1181,7 @@
     renderHistory();
   }
 
-  // --- Signal Processing (Matches R & Excel Pipeline) ---
+  // --- Signal Processing & Full HRV Index Calculations ---
   function median(arr) {
     const s = [...arr].sort((a, b) => a - b);
     const mid = Math.floor(s.length / 2);
@@ -676,7 +1203,6 @@
       }
     }
 
-    // Linear interpolation along rr_time_s (edge clamped, matching zoo::na.approx rule=2)
     const validIdx = [];
     for (let i = 0; i < n; i++) if (!flagged[i]) validIdx.push(i);
 
@@ -712,22 +1238,65 @@
   }
 
   function calcWindowMetrics(winBeats) {
-    if (winBeats.length < 5) return null;
-    const meanRr = winBeats.reduce((a, b) => a + b.rr_clean, 0) / winBeats.length;
-    let sumSq = 0;
-    for (let i = 1; i < winBeats.length; i++) {
-      const d = winBeats[i].rr_clean - winBeats[i - 1].rr_clean;
-      sumSq += d * d;
+    const n = winBeats.length;
+    if (n < 5) return null;
+
+    const rr = winBeats.map((b) => b.rr_clean);
+    const meanRr = rr.reduce((a, b) => a + b, 0) / n;
+
+    const sumVar = rr.reduce((acc, v) => acc + (v - meanRr) ** 2, 0);
+    const sdnn = Math.sqrt(sumVar / (n - 1));
+
+    let sumSqDiff = 0;
+    let nn50 = 0;
+    for (let i = 1; i < n; i++) {
+      const diff = Math.abs(rr[i] - rr[i - 1]);
+      sumSqDiff += diff * diff;
+      if (diff > 50) nn50++;
     }
-    const rmssd = Math.sqrt(sumSq / (winBeats.length - 1));
-    const artPct = (winBeats.filter((b) => b.is_artifact).length / winBeats.length) * 100;
-    return {
-      n: winBeats.length,
-      hr: 60000 / meanRr,
-      rmssd,
-      lnRmssd: rmssd > 0 ? Math.log(rmssd) : NaN,
-      artPct
-    };
+    const rmssd = Math.sqrt(sumSqDiff / (n - 1));
+    const lnRmssd = rmssd > 0 ? Math.log(rmssd) : NaN;
+    const pnn50 = (nn50 / (n - 1)) * 100;
+
+    const hrvScore = !Number.isNaN(lnRmssd)
+      ? clamp((lnRmssd / 6.5) * 100, 0, 100)
+      : null;
+
+    // HRV Triangular Index (Task Force 7.8125 ms bins)
+    const htiBinWidth = 1000 / 128;
+    const htiBins = new Map();
+    let maxHtiCount = 0;
+    for (const v of rr) {
+      const b = Math.floor(v / htiBinWidth);
+      const c = (htiBins.get(b) || 0) + 1;
+      htiBins.set(b, c);
+      if (c > maxHtiCount) maxHtiCount = c;
+    }
+    const hti = maxHtiCount > 0 ? n / maxHtiCount : null;
+
+    // Baevsky Stress Index (Kubios sqrt convention, 50 ms bins)
+    const siBins = new Map();
+    let modalBin = 0, modalCount = 0;
+    let minRr = rr[0], maxRr = rr[0];
+    for (const v of rr) {
+      if (v < minRr) minRr = v;
+      if (v > maxRr) maxRr = v;
+      const b = Math.floor(v / 50);
+      const c = (siBins.get(b) || 0) + 1;
+      siBins.set(b, c);
+      if (c > modalCount) {
+        modalCount = c;
+        modalBin = b;
+      }
+    }
+    const moSec = (modalBin * 50 + 25) / 1000;
+    const amoPct = (modalCount / n) * 100;
+    const mxdmnSec = (maxRr - minRr) / 1000;
+    const stressIndex = mxdmnSec > 0 ? Math.sqrt(amoPct / (2 * moSec * mxdmnSec)) : null;
+
+    const artPct = (winBeats.filter((b) => b.is_artifact).length / n) * 100;
+
+    return { n, hr: 60000 / meanRr, rmssd, lnRmssd, hrvScore, sdnn, pnn50, hti, stressIndex, artPct };
   }
 
   function analyzeBeats(rawBeats, proto, standSec) {
@@ -741,7 +1310,6 @@
     const supine = calcWindowMetrics(clean.filter((b) => b.phase === "Supine"));
     const stand = calcWindowMetrics(clean.filter((b) => b.phase === "Stand"));
 
-    // 3-beat rolling average peak HR in Peak window
     const peakBeats = clean.filter((b) => b.phase === "Peak");
     let hrPeak = null;
     if (peakBeats.length >= 3) {
@@ -765,7 +1333,241 @@
     };
   }
 
-  // --- CSV & Rendering ---
+  // --- Challenge Distance Models (All 3 Models) ---
+  function getPersonalBaseline(currentSession, sourceKey) {
+    const list = loadHistory();
+    const refTime = new Date(currentSession.dateIso).getTime();
+    const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+
+    const vals = [];
+    for (const sess of list) {
+      if (sess.id === currentSession.id) continue;
+      const t = new Date(sess.dateIso).getTime();
+      if (t > refTime || refTime - t > thirtyDaysMs) continue;
+      const v = sess.summary?.[sourceKey]?.lnRmssd;
+      if (typeof v === "number" && !Number.isNaN(v)) vals.push(v);
+    }
+
+    if (vals.length < 3) return { available: false, n: vals.length, mu: null, sd: null };
+    const mu = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const variance = vals.reduce((acc, v) => acc + (v - mu) ** 2, 0) / (vals.length - 1);
+    const sd = Math.max(Math.sqrt(variance), 0.05);
+    return { available: true, n: vals.length, mu, sd };
+  }
+
+  function computeAllChallengeModels(session) {
+    const s = session.summary;
+    const isSeated = s.proto === "seated";
+    let sourceKey = isSeated ? "seated" : challengeSource;
+    if (!isSeated && sourceKey === "stand" && !s.stand && s.supine) sourceKey = "supine";
+    if (!isSeated && sourceKey === "supine" && !s.supine && s.stand) sourceKey = "stand";
+
+    const m = s?.[sourceKey];
+    if (!m || m.lnRmssd === null || Number.isNaN(m.lnRmssd)) {
+      return { valid: false, sourceKey };
+    }
+
+    const ln = m.lnRmssd;
+    const score = m.hrvScore;
+    const artPct = m.artPct || 0;
+
+    const baseRun = Math.max(1, Number(challengePrefs.baseRun) || 10);
+    const baseBike = Math.max(5, Number(challengePrefs.baseBike) || 40);
+    const baseSwim = Math.max(0.5, Number(challengePrefs.baseSwim) || 2.5);
+
+    // Resolve baseline for Models 2 & 3
+    const histBase = getPersonalBaseline(session, sourceKey);
+    const usePersonal = challengePrefs.baselineMode === "auto" && histBase.available;
+    const mu = usePersonal ? histBase.mu : (Number(challengePrefs.manualMu) || 4.30);
+    const sd = Math.max(0.05, usePersonal ? histBase.sd : (Number(challengePrefs.manualSd) || 0.25));
+
+    // Model 1: Anchored Direct Formula (no baseline needed)
+    const m1Run = roundHalf(clamp((ln - 3.0) * 8, 4, 18));
+    const m1Bike = roundHalf(m1Run * 3.5);
+    const m1Swim = roundTenth(m1Run * 0.25);
+
+    // Quick HRV Score (0-100) check
+    const scoreRun = score !== null ? roundHalf(score / 6) : null;
+    const scoreBike = score !== null ? roundHalf(score * 0.6) : null;
+    const scoreSwim = score !== null ? roundTenth(score / 25) : null;
+
+    // Model 2: Z-Score Auto-Regulator
+    const rawZ = (ln - mu) / sd;
+    const zClamped = clamp(rawZ, -2, 2);
+    const mult = 1 + 0.25 * zClamped;
+    const m2Run = roundHalf(baseRun * mult);
+    const m2Bike = roundHalf(baseBike * mult);
+    const m2Swim = roundTenth(baseSwim * mult);
+
+    // Model 3: SWC Tier + Sport Selector (SWC = mu +/- 0.5 SD)
+    let m3;
+    if (rawZ < -1.0) {
+      m3 = {
+        tier: "RED",
+        cls: "tier-red",
+        zone: "Below -1.0 SD",
+        action: "Zero-impact recovery day — Rest, easy spin, or easy swim only (skip running).",
+        run: "Rest",
+        runDim: true,
+        bike: `${fmt(roundHalf(baseBike * 0.5), 1)} km`,
+        bikeDim: false,
+        swim: `${fmt(roundTenth(baseSwim * 0.6), 1)} km`,
+        swimDim: false
+      };
+    } else if (rawZ < -0.5) {
+      m3 = {
+        tier: "AMBER",
+        cls: "tier-amber",
+        zone: "-1.0 to -0.5 SD",
+        action: "Low-impact aerobic day — Bike or Swim in Zone 1–2 (avoid high-impact running).",
+        run: "Skip",
+        runDim: true,
+        bike: `${fmt(roundHalf(baseBike * 0.85), 1)} km`,
+        bikeDim: false,
+        swim: `${fmt(roundTenth(baseSwim * 0.8), 1)} km`,
+        swimDim: false
+      };
+    } else if (rawZ <= 0.5) {
+      m3 = {
+        tier: "GREEN",
+        cls: "tier-green",
+        zone: "Inside SWC (±0.5 SD)",
+        action: "Normal readiness — Full choice of Run, Bike, or Swim at base distance.",
+        run: `${fmt(roundHalf(baseRun), 1)} km`,
+        runDim: false,
+        bike: `${fmt(roundHalf(baseBike), 1)} km`,
+        bikeDim: false,
+        swim: `${fmt(roundTenth(baseSwim), 1)} km`,
+        swimDim: false
+      };
+    } else {
+      m3 = {
+        tier: "SUPER-GREEN",
+        cls: "tier-super",
+        zone: "Above +0.5 SD",
+        action: "Peak readiness — Bonus volume or add quality intervals (verify normal HR & fresh legs).",
+        run: `${fmt(roundHalf(baseRun * 1.4), 1)} km`,
+        runDim: false,
+        bike: `${fmt(roundHalf(baseBike * 1.5), 1)} km`,
+        bikeDim: false,
+        swim: `${fmt(roundTenth(baseSwim * 1.4), 1)} km`,
+        swimDim: false
+      };
+    }
+
+    return {
+      valid: true,
+      sourceKey,
+      ln,
+      score,
+      artPct,
+      mu,
+      sd,
+      usePersonal,
+      histN: histBase.n,
+      rawZ,
+      zClamped,
+      mult,
+      m1: { run: m1Run, bike: m1Bike, swim: m1Swim, scoreRun, scoreBike, scoreSwim },
+      m2: { run: m2Run, bike: m2Bike, swim: m2Swim },
+      m3
+    };
+  }
+
+  function renderChallengeModels(session) {
+    challengeCard.classList.remove("hidden");
+    const s = session.summary;
+    const hasBothOrtho = s.proto !== "seated" && Boolean(s.supine) && Boolean(s.stand);
+    challengeSourceToggle.classList.toggle("hidden", !hasBothOrtho);
+    srcSupineBtn.className = challengeSource === "supine" ? "active-rr" : "";
+    srcStandBtn.className = challengeSource === "stand" ? "active-rr" : "";
+
+    const res = computeAllChallengeModels(session);
+    if (!res.valid) {
+      challengeSubtitle.textContent = "Not enough beats in the analysis window to calculate challenge distances.";
+      baselineStatusNote.textContent = "";
+      challengeGuardrail.classList.add("hidden");
+      challengeModelsOut.innerHTML = "";
+      return;
+    }
+
+    const srcLabel = res.sourceKey.charAt(0).toUpperCase() + res.sourceKey.slice(1);
+    challengeSubtitle.textContent = `Using ${srcLabel} ln(rMSSD) = ${fmt(res.ln, 2)} (HRV Score ${fmt(res.score, 0)}).`;
+
+    const swcLo = res.mu - 0.5 * res.sd;
+    const swcHi = res.mu + 0.5 * res.sd;
+    if (res.usePersonal) {
+      baselineStatusNote.textContent = `Active: 30-day personal ${res.sourceKey} baseline (n=${res.histN}) · μ=${fmt(res.mu, 2)}, SD=${fmt(res.sd, 2)} · SWC [${fmt(swcLo, 2)}–${fmt(swcHi, 2)}].`;
+    } else {
+      baselineStatusNote.textContent = `Active: Test baseline (μ=${fmt(res.mu, 2)}, SD=${fmt(res.sd, 2)}, SWC [${fmt(swcLo, 2)}–${fmt(swcHi, 2)}]) · ${res.histN}/3 prior ${res.sourceKey} sessions saved.`;
+    }
+
+    // Guardrail warnings
+    const alerts = [];
+    if (res.artPct > 5) {
+      alerts.push(`Artifact veto: ${fmt(res.artPct, 1)}% artifacts (>5%). Repeat recording before trusting targets.`);
+    }
+    if (res.rawZ > 1.5) {
+      alerts.push(`High spike check (z = +${fmt(res.rawZ, 2)}): Confirm you feel fresh and HR is normal — if legs feel heavy, treat as a Red recovery day.`);
+    }
+    if (alerts.length) {
+      challengeGuardrail.classList.remove("hidden");
+      challengeGuardrail.innerHTML = alerts.join("<br>");
+    } else {
+      challengeGuardrail.classList.add("hidden");
+    }
+
+    challengeModelsOut.innerHTML = `
+      <!-- Model 1 -->
+      <div class="model-box">
+        <div class="model-head">
+          <span class="model-name">1. Anchored Direct Formula</span>
+          <span class="model-tag">No Baseline Needed</span>
+        </div>
+        <div class="dist-grid">
+          <div class="dist-pill"><div class="sport">Run</div><div class="km">${fmt(res.m1.run, 1)} km</div></div>
+          <div class="dist-pill"><div class="sport">Bike</div><div class="km">${fmt(res.m1.bike, 1)} km</div></div>
+          <div class="dist-pill"><div class="sport">Swim</div><div class="km">${fmt(res.m1.swim, 1)} km</div></div>
+        </div>
+        <div class="small">
+          Formula: clamp((${fmt(res.ln, 2)} &minus; 3.0) &times; 8, 4, 18) &middot; Ratio 0.25 : 1 : 3.5.<br>
+          Score shortcut (${fmt(res.score, 0)}): ${fmt(res.m1.scoreRun, 1)} km run / ${fmt(res.m1.scoreBike, 1)} km bike / ${fmt(res.m1.scoreSwim, 1)} km swim.
+        </div>
+      </div>
+
+      <!-- Model 2 -->
+      <div class="model-box">
+        <div class="model-head">
+          <span class="model-name">2. Z-Score Auto-Regulator</span>
+          <span class="model-tag">z = ${res.rawZ >= 0 ? "+" : ""}${fmt(res.rawZ, 2)} &middot; ${fmt(res.mult, 2)}&times;</span>
+        </div>
+        <div class="dist-grid">
+          <div class="dist-pill"><div class="sport">Run</div><div class="km">${fmt(res.m2.run, 1)} km</div></div>
+          <div class="dist-pill"><div class="sport">Bike</div><div class="km">${fmt(res.m2.bike, 1)} km</div></div>
+          <div class="dist-pill"><div class="sport">Swim</div><div class="km">${fmt(res.m2.swim, 1)} km</div></div>
+        </div>
+        <div class="small">
+          Base &times; (1 + 0.25 &times; clamp(z, &minus;2, +2)) using &mu;=${fmt(res.mu, 2)}, SD=${fmt(res.sd, 2)}.
+        </div>
+      </div>
+
+      <!-- Model 3 -->
+      <div class="model-box ${res.m3.cls}">
+        <div class="model-head">
+          <span class="model-name">3. SWC Tier + Sport Selector</span>
+          <span class="model-tag">${res.m3.tier} &middot; ${res.m3.zone}</span>
+        </div>
+        <div class="dist-grid">
+          <div class="dist-pill ${res.m3.runDim ? "dim" : ""}"><div class="sport">Run</div><div class="km">${res.m3.run}</div></div>
+          <div class="dist-pill ${res.m3.bikeDim ? "dim" : ""}"><div class="sport">Bike</div><div class="km">${res.m3.bike}</div></div>
+          <div class="dist-pill ${res.m3.swimDim ? "dim" : ""}"><div class="sport">Swim</div><div class="km">${res.m3.swim}</div></div>
+        </div>
+        <div class="small">${res.m3.action}</div>
+      </div>
+    `;
+  }
+
+  // --- CSV & Results Rendering ---
   function buildCsv(rawBeats) {
     const header = "beat_index,timestamp_iso,wall_s,rr_time_s,rr_ms,hr_bpm,phase,stand_marker";
     const lines = rawBeats.map((b) =>
@@ -774,54 +1576,83 @@
     return [header, ...lines].join("\n");
   }
 
-  function fmt(v, d = 1) { return v !== null && v !== undefined && !Number.isNaN(v) ? v.toFixed(d) : "--"; }
-
   function renderResults(session) {
     resultsCard.classList.remove("hidden");
-    const dt = new Date(session.dateIso);
-    sessionDateLabel.textContent = dt.toLocaleString();
-    rawCsvBox.value = session.csv;
+    sessionDateLabel.textContent = new Date(session.dateIso).toLocaleString();
+    rawCsvBox.value = session.csv || "Raw CSV archived (older than 20 sessions).";
     exportStatus.textContent = "";
 
     const s = session.summary;
-    const items = [];
-    let maxArt = 0;
+    const primary = s.proto === "seated" ? s.seated : s.supine;
 
+    if (primary) {
+      heroScoreBox.classList.remove("hidden");
+      const label = s.proto === "seated" ? "Seated HRV Score (0–100)" : "Supine HRV Score (0–100)";
+      const standTag = s.stand ? ` · Stand Score: ${fmt(s.stand.hrvScore, 0)}` : "";
+      heroScoreBox.innerHTML = `
+        <div>
+          <div style="font-weight:700; font-size:0.95rem;">${label}</div>
+          <div class="small">ln(rMSSD): ${fmt(primary.lnRmssd, 2)} · rMSSD: ${fmt(primary.rmssd, 1)} ms${standTag}</div>
+        </div>
+        <div class="big">${fmt(primary.hrvScore, 0)}</div>
+      `;
+    } else {
+      heroScoreBox.classList.add("hidden");
+    }
+
+    let maxArt = 0;
     if (s.proto === "seated") {
-      if (s.seated) {
-        maxArt = s.seated.artPct;
-        items.push(["Seated HR", `${fmt(s.seated.hr, 1)} bpm`]);
-        items.push(["Seated ln(rMSSD)", fmt(s.seated.lnRmssd, 2)]);
-        items.push(["Seated rMSSD", `${fmt(s.seated.rmssd, 1)} ms`]);
-        items.push(["Artifact Rate", `${fmt(s.seated.artPct, 1)}%`]);
-      }
+      if (s.seated) maxArt = s.seated.artPct;
+      const m = s.seated;
+      const items = [
+        ["Mean HR", `${fmt(m?.hr, 1)} bpm`],
+        ["ln(rMSSD)", fmt(m?.lnRmssd, 2)],
+        ["rMSSD", `${fmt(m?.rmssd, 1)} ms`],
+        ["SDNN", `${fmt(m?.sdnn, 1)} ms`],
+        ["pNN50", `${fmt(m?.pnn50, 1)}%`],
+        ["HRV Index (HTI)", fmt(m?.hti, 1)],
+        ["Stress Index (√SI)", fmt(m?.stressIndex, 1)],
+        ["Artifact Rate", `${fmt(m?.artPct, 1)}%`]
+      ];
+      metricsContainer.innerHTML = `<div class="metrics-grid">${
+        items.map(([k, v]) => `<div class="metric-item"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")
+      }</div>`;
     } else {
       if (s.supine) maxArt = Math.max(maxArt, s.supine.artPct);
       if (s.stand) maxArt = Math.max(maxArt, s.stand.artPct);
-      items.push(["Supine HR", `${fmt(s.supine?.hr, 1)} bpm`]);
-      items.push(["Supine ln(rMSSD)", fmt(s.supine?.lnRmssd, 2)]);
-      items.push(["Stand Peak HR", `${fmt(s.hrPeak, 1)} bpm`]);
-      items.push(["Stand HR", `${fmt(s.stand?.hr, 1)} bpm`]);
-      items.push(["Stand ln(rMSSD)", fmt(s.stand?.lnRmssd, 2)]);
-      items.push(["Delta HR", `${fmt(s.deltaHr, 1)} bpm`]);
-      items.push(["Delta ln(rMSSD)", fmt(s.deltaLnRmssd, 2)]);
-      items.push(["Max Artifact %", `${fmt(maxArt, 1)}%`]);
+
+      const sup = s.supine, std = s.stand;
+      const rows = [
+        ["Mean HR (bpm)", fmt(sup?.hr, 1), fmt(std?.hr, 1), s.deltaHr !== null ? `${s.deltaHr >= 0 ? "+" : ""}${fmt(s.deltaHr, 1)}` : "--"],
+        ["Stand Peak HR", "--", fmt(s.hrPeak, 1), "--"],
+        ["HRV Score (0–100)", fmt(sup?.hrvScore, 0), fmt(std?.hrvScore, 0), sup && std ? `${(std.hrvScore - sup.hrvScore) >= 0 ? "+" : ""}${fmt(std.hrvScore - sup.hrvScore, 0)}` : "--"],
+        ["ln(rMSSD)", fmt(sup?.lnRmssd, 2), fmt(std?.lnRmssd, 2), s.deltaLnRmssd !== null ? `${s.deltaLnRmssd >= 0 ? "+" : ""}${fmt(s.deltaLnRmssd, 2)}` : "--"],
+        ["rMSSD (ms)", fmt(sup?.rmssd, 1), fmt(std?.rmssd, 1), "--"],
+        ["SDNN (ms)", fmt(sup?.sdnn, 1), fmt(std?.sdnn, 1), "--"],
+        ["pNN50 (%)", fmt(sup?.pnn50, 1), fmt(std?.pnn50, 1), "--"],
+        ["HRV Index (HTI)", fmt(sup?.hti, 1), fmt(std?.hti, 1), "--"],
+        ["Stress Index (√SI)", fmt(sup?.stressIndex, 1), fmt(std?.stressIndex, 1), "--"],
+        ["Artifacts (%)", `${fmt(sup?.artPct, 1)}%`, `${fmt(std?.artPct, 1)}%`, "--"]
+      ];
+      metricsContainer.innerHTML = `
+        <table class="idx-table">
+          <thead><tr><th>Metric</th><th>Supine</th><th>Stand</th><th>Delta</th></tr></thead>
+          <tbody>${rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</tbody>
+        </table>
+      `;
     }
 
     qualityMsg.className = maxArt > 5 ? "warn-text" : "ok-text";
     qualityMsg.textContent = maxArt > 5
-      ? `Warning: ${fmt(maxArt, 1)}% artifacts detected (>5% threshold). Consider repeating.`
-      : `Clean recording (${fmt(maxArt, 1)}% artifacts). Ready for Excel / R export.`;
+      ? `Warning: ${fmt(maxArt, 1)}% artifacts detected (above 5% threshold). Consider repeating.`
+      : `Clean recording (${fmt(maxArt, 1)}% artifacts).`;
 
-    metricsGrid.innerHTML = items.map(([k, v]) =>
-      `<div class="metric-item"><div class="k">${k}</div><div class="v">${v}</div></div>`
-    ).join("");
+    renderChallengeModels(session);
   }
 
   // --- Bluefy-Resilient Export Handlers ---
   function getFilename(session) {
-    const day = session.dateIso.slice(0, 10);
-    return `${day}_morning_${session.protocol}_rr.csv`;
+    return `${session.dateIso.slice(0, 10)}_morning_${session.protocol}_rr.csv`;
   }
 
   async function copyTextSafe(text, label) {
@@ -829,7 +1660,6 @@
       await navigator.clipboard.writeText(text);
       exportStatus.textContent = `${label} copied to clipboard.`;
     } catch (_) {
-      // Fallback for WKWebView / Bluefy when Clipboard API is restricted
       const ta = document.createElement("textarea");
       ta.value = text;
       ta.style.position = "fixed";
@@ -846,7 +1676,10 @@
   }
 
   async function shareCsv() {
-    if (!latestSession) return;
+    if (!latestSession || !latestSession.csv) {
+      exportStatus.textContent = "No raw CSV available for this archived session.";
+      return;
+    }
     const filename = getFilename(latestSession);
     try {
       const file = new File([latestSession.csv], filename, { type: "text/csv" });
@@ -867,7 +1700,10 @@
   }
 
   function downloadCsv() {
-    if (!latestSession) return;
+    if (!latestSession || !latestSession.csv) {
+      exportStatus.textContent = "No raw CSV available for this archived session.";
+      return;
+    }
     const blob = new Blob([latestSession.csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -884,22 +1720,41 @@
     if (!latestSession) return;
     const day = latestSession.dateIso.slice(0, 10);
     const s = latestSession.summary;
-    // Tab-separated row matching Daily_Log columns: Date, HR, ln_rMSSD, (optional Orthostatic extras)
-    const row = s.proto === "seated"
-      ? [day, fmt(s.seated?.hr, 1), fmt(s.seated?.lnRmssd, 3)].join("\t")
+    const ch = computeAllChallengeModels(latestSession);
+    const extra = ch.valid
+      ? [fmt(ch.m1.run, 1), fmt(ch.m2.run, 1), ch.m3.tier]
+      : ["--", "--", "--"];
+
+    const baseCols = s.proto === "seated"
+      ? [
+          day,
+          fmt(s.seated?.hr, 1),
+          fmt(s.seated?.lnRmssd, 3),
+          fmt(s.seated?.rmssd, 1),
+          fmt(s.seated?.hrvScore, 1),
+          fmt(s.seated?.sdnn, 1),
+          fmt(s.seated?.pnn50, 1),
+          fmt(s.seated?.hti, 1),
+          fmt(s.seated?.stressIndex, 1)
+        ]
       : [
           day,
           fmt(s.supine?.hr, 1),
           fmt(s.supine?.lnRmssd, 3),
+          fmt(s.supine?.hrvScore, 1),
           fmt(s.hrPeak, 1),
           fmt(s.stand?.hr, 1),
           fmt(s.stand?.lnRmssd, 3),
-          fmt(s.deltaHr, 1)
-        ].join("\t");
-    copyTextSafe(row, "Excel summary row");
+          fmt(s.deltaHr, 1),
+          fmt(s.supine?.sdnn, 1),
+          fmt(s.supine?.hti, 1),
+          fmt(s.supine?.stressIndex, 1)
+        ];
+
+    copyTextSafe([...baseCols, ...extra].join("\t"), "Excel summary row (+ models)");
   }
 
-  // --- Local Storage History (keeps last 20 recordings) ---
+  // --- Local Storage History (Full CSV for 20, summary metrics up to 60 for 30-day baseline) ---
   function loadHistory() {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
     catch (_) { return []; }
@@ -909,8 +1764,11 @@
     try {
       const list = loadHistory();
       list.unshift(session);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 20)));
-    } catch (_) { /* Ignore quota/private mode errors */ }
+      const trimmed = list.slice(0, 60).map((item, idx) =>
+        idx < 20 ? item : { ...item, csv: null }
+      );
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+    } catch (_) {}
   }
 
   function renderHistory() {
@@ -920,14 +1778,12 @@
       return;
     }
     historyList.innerHTML = "";
-    list.forEach((sess, idx) => {
+    list.slice(0, 20).forEach((sess) => {
       const div = document.createElement("div");
       div.className = "history-item";
       const d = sess.dateIso.slice(0, 10);
-      const lnVal = sess.protocol === "seated"
-        ? fmt(sess.summary?.seated?.lnRmssd, 2)
-        : fmt(sess.summary?.supine?.lnRmssd, 2);
-      div.innerHTML = `<span><strong>${d}</strong> · ${sess.protocol} · ln(rMSSD): ${lnVal}</span>`;
+      const primary = sess.protocol === "seated" ? sess.summary?.seated : sess.summary?.supine;
+      div.innerHTML = `<span><strong>${d}</strong> · ${sess.protocol} · Score: ${fmt(primary?.hrvScore, 0)} (ln ${fmt(primary?.lnRmssd, 2)})</span>`;
       const btn = document.createElement("button");
       btn.textContent = "Load";
       btn.style.cssText = "width:auto; min-height:30px; padding:4px 12px; font-size:0.8rem;";
@@ -937,7 +1793,55 @@
     });
   }
 
+  function syncChallengeInputs() {
+    challengePrefs = {
+      baseRun: Number(baseRunInput.value) || 10,
+      baseBike: Number(baseBikeInput.value) || 40,
+      baseSwim: Number(baseSwimInput.value) || 2.5,
+      baselineMode: baselineModeSelect.value,
+      manualMu: Number(manualMuInput.value) || 4.30,
+      manualSd: Math.max(0.05, Number(manualSdInput.value) || 0.25)
+    };
+    savePrefs();
+    if (latestSession) renderChallengeModels(latestSession);
+  }
+
   // Event Wiring
+  protocolSelect.onchange = resetIdleBanner;
+  cueModeSelect.onchange = () => {
+    cueMode = cueModeSelect.value;
+    savePrefs();
+    updateCueNote();
+  };
+  testCueBtn.onclick = () => {
+    unlockAudio();
+    triggerCue("stand");
+  };
+  modeRrBtn.onclick = () => {
+    graphMetric = "rr";
+    savePrefs();
+    updateGraphToggleUI();
+  };
+  modeHrBtn.onclick = () => {
+    graphMetric = "hr";
+    savePrefs();
+    updateGraphToggleUI();
+  };
+  srcSupineBtn.onclick = () => {
+    challengeSource = "supine";
+    if (latestSession) renderChallengeModels(latestSession);
+  };
+  srcStandBtn.onclick = () => {
+    challengeSource = "stand";
+    if (latestSession) renderChallengeModels(latestSession);
+  };
+
+  [baseRunInput, baseBikeInput, baseSwimInput, baselineModeSelect, manualMuInput, manualSdInput]
+    .forEach((el) => el.addEventListener("input", syncChallengeInputs));
+  baselineModeSelect.addEventListener("change", syncChallengeInputs);
+
+  window.addEventListener("resize", drawLiveGraph);
+
   connectBtn.onclick = () => connectBLE(false);
   connectAllBtn.onclick = () => connectBLE(true);
   disconnectBtn.onclick = disconnectBLE;
@@ -945,7 +1849,7 @@
   standBtn.onclick = markStandNow;
   stopBtn.onclick = () => stopProtocol(false);
   $("shareCsvBtn").onclick = shareCsv;
-  $("copyCsvBtn").onclick = () => latestSession && copyTextSafe(latestSession.csv, "CSV");
+  $("copyCsvBtn").onclick = () => latestSession?.csv && copyTextSafe(latestSession.csv, "CSV");
   $("copyExcelBtn").onclick = copyExcelSummaryRow;
   $("downloadCsvBtn").onclick = downloadCsv;
   $("toggleRawBtn").onclick = () => rawCsvBox.classList.toggle("hidden");
@@ -954,7 +1858,10 @@
     renderHistory();
   };
 
+  loadPrefs();
+  resetIdleBanner();
   renderHistory();
+  drawLiveGraph();
 })();
 </script>
 </body>
