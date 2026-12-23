@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Morning HRV & Orthostatic Logger</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #388bfd;
+      --green: #3fb950;
+      --amber: #d29922;
+      --red: #f85149;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 16px 14px 40px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      max-width: 560px;
+      margin-inline: auto;
+      line-height: 1.4;
+    }
+    h1 { font-size: 1.25rem; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #21262d;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .badge.ok { color: var(--green); border-color: rgba(63,185,80,0.4); }
+    .badge.warn { color: var(--amber); border-color: rgba(210,153,34,0.4); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 120px; }
+    button, select {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #21262d;
+      color: var(--text);
+      font-size: 0.98rem;
+      font-weight: 600;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.start { background: #238636; border-color: #2ea043; color: #fff; }
+    button.danger { background: #da3633; border-color: #f85149; color: #fff; }
+    button.amber { background: #9e6a03; border-color: var(--amber); color: #fff; }
+    .sub-btn { min-height: 38px; font-size: 0.85rem; font-weight: 500; margin-top: 8px; }
+    .live-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .stat-box {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 6px;
+    }
+    .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-val { font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .phase-banner {
+      text-align: center;
+      padding: 12px;
+      border-radius: 10px;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .phase-title { font-size: 1.1rem; font-weight: 700; }
+    .phase-timer { font-size: 2.1rem; font-weight: 800; font-variant-numeric: tabular-nums; margin: 2px 0; }
+    .phase-hint { font-size: 0.85rem; color: var(--muted); }
+    .phase-stand { border-color: var(--amber); background: rgba(210,153,34,0.12); }
+    .phase-record { border-color: var(--green); background: rgba(63,185,80,0.1); }
+    canvas {
+      width: 100%;
+      height: 90px;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: block;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .metric-item {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .metric-item .k { font-size: 0.75rem; color: var(--muted); }
+    .metric-item .v { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .warn-text { color: var(--amber); font-size: 0.85rem; margin: 6px 0; }
+    .ok-text { color: var(--green); font-size: 0.85rem; margin: 6px 0; }
+    textarea {
+      width: 100%;
+      height: 150px;
+      background: #0d1117;
+      color: #c9d1d9;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+      margin-top: 8px;
+    }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .history-item:last-child { border-bottom: none; }
+    .small { font-size: 0.8rem; color: var(--muted); }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>
+    <span>Morning HRV Logger</span>
+    <span id="bleBadge" class="badge">Disconnected</span>
+  </h1>
+
+  <!-- Connection Card -->
+  <div class="card">
+    <div class="row">
+      <button id="connectBtn" class="primary">Connect Polar H10</button>
+      <button id="disconnectBtn" disabled>Disconnect</button>
+    </div>
+    <button id="connectAllBtn" class="sub-btn">Device not listed? Scan All BLE Devices</button>
+    <div id="statusMsg" class="small" style="margin-top:8px;">
+      Moisten chest strap electrodes before connecting.
+    </div>
+  </div>
+
+  <!-- Live Telemetry + Protocol Card -->
+  <div class="card">
+    <div class="live-grid">
+      <div class="stat-box">
+        <div class="stat-label">Live HR</div>
+        <div id="liveHr" class="stat-val">--</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Last R-R (ms)</div>
+        <div id="liveRr" class="stat-val">--</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Beats</div>
+        <div id="beatCount" class="stat-val">0</div>
+      </div>
+    </div>
+
+    <canvas id="rrCanvas" width="520" height="90"></canvas>
+
+    <div style="margin: 12px 0;">
+      <label for="protocolSelect">Protocol</label>
+      <select id="protocolSelect">
+        <option value="orthostatic">Orthostatic Test (6:00 — 1m settle, 2m supine, 3m stand)</option>
+        <option value="seated">Ultra-Short Seated (2:00 — 1m settle, 1m record)</option>
+        <option value="free">Free Record (Manual start / stand marker / stop)</option>
+      </select>
+    </div>
+
+    <div id="phaseBanner" class="phase-banner">
+      <div id="phaseTitle" class="phase-title">Ready</div>
+      <div id="phaseTimer" class="phase-timer">00:00</div>
+      <div id="phaseHint" class="phase-hint">Select protocol and tap Start when in position.</div>
+    </div>
+
+    <div class="row">
+      <button id="startBtn" class="start" disabled>Start Protocol</button>
+      <button id="standBtn" class="amber hidden">Mark Stand Now</button>
+      <button id="stopBtn" class="danger" disabled>Stop &amp; Analyze</button>
+    </div>
+  </div>
+
+  <!-- Results & Export Card -->
+  <div id="resultsCard" class="card hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong>Session Summary</strong>
+      <span id="sessionDateLabel" class="small"></span>
+    </div>
+    <div id="qualityMsg"></div>
+    <div id="metricsGrid" class="metrics-grid"></div>
+
+    <div class="row" style="margin-top:8px;">
+      <button id="shareCsvBtn" class="primary">Share / Save CSV</button>
+      <button id="copyCsvBtn">Copy CSV</button>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <button id="copyExcelBtn" class="sub-btn">Copy Excel Row</button>
+      <button id="downloadCsvBtn" class="sub-btn">Download .CSV</button>
+    </div>
+    <button id="toggleRawBtn" class="sub-btn">Show / Hide Raw CSV Text</button>
+    <div id="exportStatus" class="small" style="margin-top:6px;"></div>
+    <textarea id="rawCsvBox" class="hidden" readonly></textarea>
+  </div>
+
+  <!-- Local Saved History -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <strong>Saved Sessions (Local)</strong>
+      <button id="clearHistoryBtn" style="width:auto; min-height:28px; padding:4px 10px; font-size:0.75rem;">Clear</button>
+    </div>
+    <div id="historyList" class="small">No saved sessions yet.</div>
+  </div>
+
+<script>
+(() => {
+  // Standard BLE UUIDs for Heart Rate Service & Measurement
+  const HR_SERVICE_UUID = 0x180D;
+  const HR_MEASUREMENT_UUID = 0x2A37;
+  const STORAGE_KEY = "morning_hrv_sessions_v1";
+
+  // State
+  let bleDevice = null;
+  let hrChar = null;
+  let audioCtx = null;
+  let wakeLock = null;
+
+  let isRecording = false;
+  let protocol = "orthostatic";
+  let recordStartWallMs = 0;
+  let cumulativeRrSec = 0;
+  let standTimeSec = null;
+  let lastCueStage = "";
+  let timerInterval = null;
+
+  let beats = [];        // { idx, iso, wall_s, rr_time_s, rr_ms, hr_bpm, phase, stand_marker }
+  let liveRrBuffer = []; // Last 60 R-R values for sparkline
+  let latestSession = null;
+
+  // DOM Elements
+  const $ = (id) => document.getElementById(id);
+  const bleBadge = $("bleBadge");
+  const statusMsg = $("statusMsg");
+  const connectBtn = $("connectBtn");
+  const connectAllBtn = $("connectAllBtn");
+  const disconnectBtn = $("disconnectBtn");
+  const liveHrEl = $("liveHr");
+  const liveRrEl = $("liveRr");
+  const beatCountEl = $("beatCount");
+  const protocolSelect = $("protocolSelect");
+  const phaseBanner = $("phaseBanner");
+  const phaseTitle = $("phaseTitle");
+  const phaseTimer = $("phaseTimer");
+  const phaseHint = $("phaseHint");
+  const startBtn = $("startBtn");
+  const standBtn = $("standBtn");
+  const stopBtn = $("stopBtn");
+  const resultsCard = $("resultsCard");
+  const sessionDateLabel = $("sessionDateLabel");
+  const qualityMsg = $("qualityMsg");
+  const metricsGrid = $("metricsGrid");
+  const rawCsvBox = $("rawCsvBox");
+  const exportStatus = $("exportStatus");
+  const historyList = $("historyList");
+  const canvas = $("rrCanvas");
+  const ctx = canvas.getContext("2d");
+
+  // --- Audio Cues (Web Audio API unlocked on user gesture for iOS) ---
+  function unlockAudio() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!audioCtx) audioCtx = new AudioContextClass();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  }
+
+  function beep(freq = 660, durationMs = 180, count = 1) {
+    if (!audioCtx) return;
+    for (let i = 0; i < count; i++) {
+      const start = audioCtx.currentTime + i * ((durationMs + 110) / 1000);
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(0.25, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + durationMs / 1000);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(start);
+      osc.stop(start + durationMs / 1000 + 0.02);
+    }
+  }
+
+  async function requestWakeLock() {
+    try {
+      if ("wakeLock" in navigator) {
+        wakeLock = await navigator.wakeLock.request("screen");
+      }
+    } catch (_) { /* Bluefy may not expose WakeLock; ignore gracefully */ }
+  }
+
+  function releaseWakeLock() {
+    if (wakeLock) {
+      wakeLock.release().catch(() => {});
+      wakeLock = null;
+    }
+  }
+
+  // --- BLE Connection & 0x2A37 Parsing ---
+  async function connectBLE(acceptAll = false) {
+    if (!navigator.bluetooth) {
+      statusMsg.textContent = "Web Bluetooth not available. Open this GitHub Pages HTTPS URL inside Bluefy on iPhone (or Chrome/Edge on desktop).";
+      return;
+    }
+    try {
+      statusMsg.textContent = "Scanning for Bluetooth heart rate sensor...";
+      const options = acceptAll
+        ? { acceptAllDevices: true, optionalServices: [HR_SERVICE_UUID] }
+        : { filters: [{ services: [HR_SERVICE_UUID] }] };
+
+      bleDevice = await navigator.bluetooth.requestDevice(options);
+      bleDevice.addEventListener("gattserverdisconnected", onDisconnected);
+
+      statusMsg.textContent = `Connecting to ${bleDevice.name || "device"}...`;
+      const server = await bleDevice.gatt.connect();
+      const service = await server.getPrimaryService(HR_SERVICE_UUID);
+      hrChar = await service.getCharacteristic(HR_MEASUREMENT_UUID);
+
+      await hrChar.startNotifications();
+      hrChar.addEventListener("characteristicvaluechanged", onHrNotification);
+
+      bleBadge.textContent = bleDevice.name || "Connected";
+      bleBadge.className = "badge ok";
+      statusMsg.textContent = "Connected. Waiting for clean R-R stream...";
+      connectBtn.disabled = true;
+      connectAllBtn.disabled = true;
+      disconnectBtn.disabled = false;
+      startBtn.disabled = false;
+    } catch (err) {
+      statusMsg.textContent = `Connection failed: ${err.message || err}`;
+    }
+  }
+
+  function onDisconnected() {
+    bleBadge.textContent = "Disconnected";
+    bleBadge.className = "badge warn";
+    statusMsg.textContent = "Sensor disconnected.";
+    connectBtn.disabled = false;
+    connectAllBtn.disabled = false;
+    disconnectBtn.disabled = true;
+    startBtn.disabled = true;
+    if (isRecording) stopProtocol(true);
+  }
+
+  function disconnectBLE() {
+    if (bleDevice && bleDevice.gatt.connected) {
+      bleDevice.gatt.disconnect();
+    }
+  }
+
+  function parseHeartRatePacket(dataView) {
+    const flags = dataView.getUint8(0);
+    const is16BitHr = (flags & 0x01) !== 0;
+    const contactSupported = (flags & 0x04) !== 0;
+    const contactDetected = (flags & 0x06) === 0x06;
+    const energyPresent = (flags & 0x08) !== 0;
+    const rrPresent = (flags & 0x10) !== 0;
+
+    let offset = 1;
+    let hrBpm = 0;
+    if (is16BitHr) {
+      hrBpm = dataView.getUint16(offset, true);
+      offset += 2;
+    } else {
+      hrBpm = dataView.getUint8(offset);
+      offset += 1;
+    }
+
+    // Skip optional Energy Expended (uint16) if flag bit 3 is set
+    if (energyPresent) offset += 2;
+
+    const rrMsList = [];
+    if (rrPresent) {
+      while (offset + 1 < dataView.byteLength) {
+        const rrRaw = dataView.getUint16(offset, true);
+        rrMsList.push((rrRaw * 1000) / 1024); // BLE spec: 1/1024 s ticks -> ms
+        offset += 2;
+      }
+    }
+    return { hrBpm, rrMsList, contactSupported, contactDetected };
+  }
+
+  function onHrNotification(event) {
+    const parsed = parseHeartRatePacket(event.target.value);
+    liveHrEl.textContent = parsed.hrBpm || "--";
+
+    if (parsed.contactSupported && !parsed.contactDetected) {
+      statusMsg.textContent = "Weak skin contact — moisten strap electrodes.";
+    } else if (!isRecording) {
+      statusMsg.textContent = "Signal active. Ready to start recording.";
+    }
+
+    const nowIso = new Date().toISOString();
+    const wallSec = isRecording ? (performance.now() - recordStartWallMs) / 1000 : 0;
+
+    for (const rrMs of parsed.rrMsList) {
+      liveRrEl.textContent = Math.round(rrMs);
+      liveRrBuffer.push(rrMs);
+      if (liveRrBuffer.length > 60) liveRrBuffer.shift();
+
+      if (isRecording) {
+        cumulativeRrSec += rrMs / 1000;
+        const phase = getPhaseLabel(cumulativeRrSec);
+        beats.push({
+          idx: beats.length + 1,
+          iso: nowIso,
+          wall_s: Number(wallSec.toFixed(3)),
+          rr_time_s: Number(cumulativeRrSec.toFixed(3)),
+          rr_ms: Number(rrMs.toFixed(2)),
+          hr_bpm: parsed.hrBpm,
+          phase,
+          stand_marker: 0
+        });
+        beatCountEl.textContent = beats.length;
+      }
+    }
+    drawSparkline();
+  }
+
+  function drawSparkline() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (liveRrBuffer.length < 2) return;
+    const min = Math.min(...liveRrBuffer, 550);
+    const max = Math.max(...liveRrBuffer, 1150);
+    const span = Math.max(max - min, 100);
+
+    ctx.strokeStyle = "#388bfd";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    liveRrBuffer.forEach((v, i) => {
+      const x = (i / (liveRrBuffer.length - 1)) * (canvas.width - 12) + 6;
+      const y = canvas.height - 8 - ((v - min) / span) * (canvas.height - 16);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  // --- Protocol Execution ---
+  function getPhaseLabel(t) {
+    if (protocol === "seated") {
+      if (t < 60) return "Discard";
+      if (t <= 120) return "Seated";
+      return "Discard";
+    }
+    if (protocol === "orthostatic") {
+      const st = standTimeSec !== null ? standTimeSec : 180;
+      if (t < 60) return "Discard";
+      if (t < st) return "Supine";
+      if (t < st + 30) return "Peak";
+      if (t < st + 90) return "Transition";
+      if (t <= st + 180) return "Stand";
+      return "Discard";
+    }
+    // Free record
+    if (standTimeSec === null) return t < 60 ? "Discard" : "Supine";
+    if (t < standTimeSec + 30) return "Peak";
+    if (t < standTimeSec + 90) return "Transition";
+    return "Stand";
+  }
+
+  function formatMMSS(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  }
+
+  function startProtocol() {
+    unlockAudio();
+    requestWakeLock();
+
+    protocol = protocolSelect.value;
+    isRecording = true;
+    beats = [];
+    cumulativeRrSec = 0;
+    standTimeSec = null;
+    lastCueStage = "start";
+    recordStartWallMs = performance.now();
+
+    beatCountEl.textContent = "0";
+    protocolSelect.disabled = true;
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+    standBtn.classList.toggle("hidden", protocol === "seated");
+    standBtn.disabled = false;
+    resultsCard.classList.add("hidden");
+
+    beep(520, 140, 1);
+    updateProtocolClock();
+    timerInterval = setInterval(updateProtocolClock, 250);
+  }
+
+  function markStandNow() {
+    if (!isRecording || standTimeSec !== null) return;
+    const t = cumulativeRrSec > 0 ? cumulativeRrSec : (performance.now() - recordStartWallMs) / 1000;
+    standTimeSec = Number(t.toFixed(2));
+    if (beats.length > 0) beats[beats.length - 1].stand_marker = 1;
+    standBtn.disabled = true;
+    lastCueStage = "stand_marked";
+    beep(880, 160, 2);
+    updateProtocolClock();
+  }
+
+  function updateProtocolClock() {
+    if (!isRecording) return;
+    const elapsed = (performance.now() - recordStartWallMs) / 1000;
+    phaseTimer.textContent = formatMMSS(elapsed);
+    phaseBanner.className = "phase-banner";
+
+    if (protocol === "seated") {
+      if (elapsed < 60) {
+        phaseTitle.textContent = "1. Stabilize (Seated)";
+        phaseHint.textContent = "Sit upright, relax, breathe naturally. First 60 s discarded.";
+      } else if (elapsed < 120) {
+        if (lastCueStage !== "seated_rec") {
+          lastCueStage = "seated_rec";
+          beep(660, 150, 1);
+        }
+        phaseBanner.classList.add("phase-record");
+        phaseTitle.textContent = "2. Recording Seated Window";
+        phaseHint.textContent = `Hold still — ${Math.ceil(120 - elapsed)} s remaining.`;
+      } else {
+        beep(880, 220, 3);
+        stopProtocol(false);
+      }
+      return;
+    }
+
+    if (protocol === "orthostatic") {
+      const st = standTimeSec !== null ? standTimeSec : 180;
+      const total = st + 180;
+
+      if (elapsed < 60) {
+        phaseTitle.textContent = "1. Stabilize (Lying Supine)";
+        phaseHint.textContent = "Lie flat, quiet, natural breathing. First 60 s discarded.";
+      } else if (elapsed < st) {
+        if (lastCueStage !== "supine_rec") {
+          lastCueStage = "supine_rec";
+          beep(660, 150, 1);
+        }
+        phaseBanner.classList.add("phase-record");
+        phaseTitle.textContent = "2. Supine Analysis Window";
+        phaseHint.textContent = `Stay supine — stand cue in ${Math.ceil(st - elapsed)} s.`;
+      } else if (elapsed < st + 30) {
+        if (standTimeSec === null) {
+          standTimeSec = Number((cumulativeRrSec || elapsed).toFixed(2));
+          if (beats.length > 0) beats[beats.length - 1].stand_marker = 1;
+          standBtn.disabled = true;
+        }
+        if (lastCueStage !== "stand_cue") {
+          lastCueStage = "stand_cue";
+          beep(920, 180, 2);
+        }
+        phaseBanner.classList.add("phase-stand");
+        phaseTitle.textContent = "3. STAND UP SMOOTHLY (Peak Window)";
+        phaseHint.textContent = "Stand relaxed, arms at sides, knees unlocked, natural breath.";
+      } else if (elapsed < st + 90) {
+        phaseBanner.classList.add("phase-stand");
+        phaseTitle.textContent = "4. Stabilizing Upright";
+        phaseHint.textContent = `Standing analysis starts in ${Math.ceil(st + 90 - elapsed)} s.`;
+      } else if (elapsed < total) {
+        if (lastCueStage !== "stand_rec") {
+          lastCueStage = "stand_rec";
+          beep(660, 150, 1);
+        }
+        phaseBanner.classList.add("phase-record");
+        phaseTitle.textContent = "5. Standing Analysis Window";
+        phaseHint.textContent = `Stay still — ${Math.ceil(total - elapsed)} s remaining.`;
+      } else {
+        beep(880, 220, 3);
+        stopProtocol(false);
+      }
+      return;
+    }
+
+    // Free Record
+    phaseBanner.classList.add(standTimeSec === null ? "phase-record" : "phase-stand");
+    phaseTitle.textContent = standTimeSec === null ? "Free Recording (Supine/Seated)" : "Free Recording (Standing)";
+    phaseHint.textContent = standTimeSec === null
+      ? "Tap 'Mark Stand Now' when rising, or 'Stop & Analyze' when finished."
+      : `Stand marked at ${formatMMSS(standTimeSec)}. Tap Stop when ready.`;
+  }
+
+  function stopProtocol(wasDisconnected = false) {
+    isRecording = false;
+    clearInterval(timerInterval);
+    releaseWakeLock();
+
+    protocolSelect.disabled = false;
+    startBtn.disabled = !(bleDevice && bleDevice.gatt.connected);
+    stopBtn.disabled = true;
+    standBtn.classList.add("hidden");
+
+    phaseBanner.className = "phase-banner";
+    phaseTitle.textContent = wasDisconnected ? "Stopped (Disconnected)" : "Recording Complete";
+    phaseHint.textContent = `${beats.length} R-R intervals captured.`;
+
+    if (beats.length < 10) {
+      exportStatus.textContent = "Too few beats captured to analyze.";
+      return;
+    }
+
+    // Re-tag phases cleanly against final standTimeSec
+    beats.forEach((b) => { b.phase = getPhaseLabel(b.rr_time_s); });
+
+    const summary = analyzeBeats(beats, protocol, standTimeSec);
+    const csv = buildCsv(beats);
+    const dateIso = new Date().toISOString();
+
+    latestSession = {
+      id: Date.now(),
+      dateIso,
+      protocol,
+      standTimeSec,
+      beatCount: beats.length,
+      summary,
+      csv
+    };
+
+    saveSessionToHistory(latestSession);
+    renderResults(latestSession);
+    renderHistory();
+  }
+
+  // --- Signal Processing (Matches R & Excel Pipeline) ---
+  function median(arr) {
+    const s = [...arr].sort((a, b) => a - b);
+    const mid = Math.floor(s.length / 2);
+    return s.length % 2 !== 0 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  }
+
+  function filterAndInterpolate(rawBeats, thresh = 0.20) {
+    const n = rawBeats.length;
+    const flagged = new Array(n).fill(false);
+
+    for (let i = 0; i < n; i++) {
+      const start = Math.max(0, i - 5);
+      const end = Math.min(n, i + 6);
+      const win = rawBeats.slice(start, end).map((b) => b.rr_ms);
+      const med = median(win);
+      const rr = rawBeats[i].rr_ms;
+      if (rr < 300 || rr > 2000 || Math.abs(rr - med) / med > thresh) {
+        flagged[i] = true;
+      }
+    }
+
+    // Linear interpolation along rr_time_s (edge clamped, matching zoo::na.approx rule=2)
+    const validIdx = [];
+    for (let i = 0; i < n; i++) if (!flagged[i]) validIdx.push(i);
+
+    const rrClean = rawBeats.map((b) => b.rr_ms);
+    if (validIdx.length >= 2) {
+      for (let i = 0; i < n; i++) {
+        if (!flagged[i]) continue;
+        if (i < validIdx[0]) {
+          rrClean[i] = rawBeats[validIdx[0]].rr_ms;
+        } else if (i > validIdx[validIdx.length - 1]) {
+          rrClean[i] = rawBeats[validIdx[validIdx.length - 1]].rr_ms;
+        } else {
+          let prev = validIdx[0], next = validIdx[validIdx.length - 1];
+          for (let k = 0; k < validIdx.length - 1; k++) {
+            if (validIdx[k] < i && validIdx[k + 1] > i) {
+              prev = validIdx[k];
+              next = validIdx[k + 1];
+              break;
+            }
+          }
+          const t0 = rawBeats[prev].rr_time_s, t1 = rawBeats[next].rr_time_s;
+          const frac = t1 > t0 ? (rawBeats[i].rr_time_s - t0) / (t1 - t0) : 0.5;
+          rrClean[i] = rawBeats[prev].rr_ms + frac * (rawBeats[next].rr_ms - rawBeats[prev].rr_ms);
+        }
+      }
+    }
+
+    return rawBeats.map((b, i) => ({
+      ...b,
+      is_artifact: flagged[i],
+      rr_clean: rrClean[i]
+    }));
+  }
+
+  function calcWindowMetrics(winBeats) {
+    if (winBeats.length < 5) return null;
+    const meanRr = winBeats.reduce((a, b) => a + b.rr_clean, 0) / winBeats.length;
+    let sumSq = 0;
+    for (let i = 1; i < winBeats.length; i++) {
+      const d = winBeats[i].rr_clean - winBeats[i - 1].rr_clean;
+      sumSq += d * d;
+    }
+    const rmssd = Math.sqrt(sumSq / (winBeats.length - 1));
+    const artPct = (winBeats.filter((b) => b.is_artifact).length / winBeats.length) * 100;
+    return {
+      n: winBeats.length,
+      hr: 60000 / meanRr,
+      rmssd,
+      lnRmssd: rmssd > 0 ? Math.log(rmssd) : NaN,
+      artPct
+    };
+  }
+
+  function analyzeBeats(rawBeats, proto, standSec) {
+    const clean = filterAndInterpolate(rawBeats, 0.20);
+
+    if (proto === "seated") {
+      const seated = calcWindowMetrics(clean.filter((b) => b.phase === "Seated"));
+      return { proto, seated };
+    }
+
+    const supine = calcWindowMetrics(clean.filter((b) => b.phase === "Supine"));
+    const stand = calcWindowMetrics(clean.filter((b) => b.phase === "Stand"));
+
+    // 3-beat rolling average peak HR in Peak window
+    const peakBeats = clean.filter((b) => b.phase === "Peak");
+    let hrPeak = null;
+    if (peakBeats.length >= 3) {
+      let maxHr = 0;
+      for (let i = 1; i < peakBeats.length - 1; i++) {
+        const avgRr = (peakBeats[i - 1].rr_clean + peakBeats[i].rr_clean + peakBeats[i + 1].rr_clean) / 3;
+        const hr3 = 60000 / avgRr;
+        if (hr3 > maxHr) maxHr = hr3;
+      }
+      hrPeak = maxHr;
+    }
+
+    return {
+      proto,
+      standSec,
+      supine,
+      stand,
+      hrPeak,
+      deltaHr: supine && stand ? stand.hr - supine.hr : null,
+      deltaLnRmssd: supine && stand ? stand.lnRmssd - supine.lnRmssd : null
+    };
+  }
+
+  // --- CSV & Rendering ---
+  function buildCsv(rawBeats) {
+    const header = "beat_index,timestamp_iso,wall_s,rr_time_s,rr_ms,hr_bpm,phase,stand_marker";
+    const lines = rawBeats.map((b) =>
+      `${b.idx},${b.iso},${b.wall_s},${b.rr_time_s},${b.rr_ms},${b.hr_bpm},${b.phase},${b.stand_marker}`
+    );
+    return [header, ...lines].join("\n");
+  }
+
+  function fmt(v, d = 1) { return v !== null && v !== undefined && !Number.isNaN(v) ? v.toFixed(d) : "--"; }
+
+  function renderResults(session) {
+    resultsCard.classList.remove("hidden");
+    const dt = new Date(session.dateIso);
+    sessionDateLabel.textContent = dt.toLocaleString();
+    rawCsvBox.value = session.csv;
+    exportStatus.textContent = "";
+
+    const s = session.summary;
+    const items = [];
+    let maxArt = 0;
+
+    if (s.proto === "seated") {
+      if (s.seated) {
+        maxArt = s.seated.artPct;
+        items.push(["Seated HR", `${fmt(s.seated.hr, 1)} bpm`]);
+        items.push(["Seated ln(rMSSD)", fmt(s.seated.lnRmssd, 2)]);
+        items.push(["Seated rMSSD", `${fmt(s.seated.rmssd, 1)} ms`]);
+        items.push(["Artifact Rate", `${fmt(s.seated.artPct, 1)}%`]);
+      }
+    } else {
+      if (s.supine) maxArt = Math.max(maxArt, s.supine.artPct);
+      if (s.stand) maxArt = Math.max(maxArt, s.stand.artPct);
+      items.push(["Supine HR", `${fmt(s.supine?.hr, 1)} bpm`]);
+      items.push(["Supine ln(rMSSD)", fmt(s.supine?.lnRmssd, 2)]);
+      items.push(["Stand Peak HR", `${fmt(s.hrPeak, 1)} bpm`]);
+      items.push(["Stand HR", `${fmt(s.stand?.hr, 1)} bpm`]);
+      items.push(["Stand ln(rMSSD)", fmt(s.stand?.lnRmssd, 2)]);
+      items.push(["Delta HR", `${fmt(s.deltaHr, 1)} bpm`]);
+      items.push(["Delta ln(rMSSD)", fmt(s.deltaLnRmssd, 2)]);
+      items.push(["Max Artifact %", `${fmt(maxArt, 1)}%`]);
+    }
+
+    qualityMsg.className = maxArt > 5 ? "warn-text" : "ok-text";
+    qualityMsg.textContent = maxArt > 5
+      ? `Warning: ${fmt(maxArt, 1)}% artifacts detected (>5% threshold). Consider repeating.`
+      : `Clean recording (${fmt(maxArt, 1)}% artifacts). Ready for Excel / R export.`;
+
+    metricsGrid.innerHTML = items.map(([k, v]) =>
+      `<div class="metric-item"><div class="k">${k}</div><div class="v">${v}</div></div>`
+    ).join("");
+  }
+
+  // --- Bluefy-Resilient Export Handlers ---
+  function getFilename(session) {
+    const day = session.dateIso.slice(0, 10);
+    return `${day}_morning_${session.protocol}_rr.csv`;
+  }
+
+  async function copyTextSafe(text, label) {
+    try {
+      await navigator.clipboard.writeText(text);
+      exportStatus.textContent = `${label} copied to clipboard.`;
+    } catch (_) {
+      // Fallback for WKWebView / Bluefy when Clipboard API is restricted
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      exportStatus.textContent = ok
+        ? `${label} copied to clipboard.`
+        : "Auto-copy blocked — tap 'Show Raw CSV Text' below to select & copy manually.";
+    }
+  }
+
+  async function shareCsv() {
+    if (!latestSession) return;
+    const filename = getFilename(latestSession);
+    try {
+      const file = new File([latestSession.csv], filename, { type: "text/csv" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: filename });
+        exportStatus.textContent = "Shared CSV file.";
+        return;
+      }
+      if (navigator.share) {
+        await navigator.share({ title: filename, text: latestSession.csv });
+        exportStatus.textContent = "Opened iOS Share Sheet.";
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+    copyTextSafe(latestSession.csv, "CSV");
+  }
+
+  function downloadCsv() {
+    if (!latestSession) return;
+    const blob = new Blob([latestSession.csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = getFilename(latestSession);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    exportStatus.textContent = "Triggered download (if blocked in Bluefy, use Share or Copy CSV).";
+  }
+
+  function copyExcelSummaryRow() {
+    if (!latestSession) return;
+    const day = latestSession.dateIso.slice(0, 10);
+    const s = latestSession.summary;
+    // Tab-separated row matching Daily_Log columns: Date, HR, ln_rMSSD, (optional Orthostatic extras)
+    const row = s.proto === "seated"
+      ? [day, fmt(s.seated?.hr, 1), fmt(s.seated?.lnRmssd, 3)].join("\t")
+      : [
+          day,
+          fmt(s.supine?.hr, 1),
+          fmt(s.supine?.lnRmssd, 3),
+          fmt(s.hrPeak, 1),
+          fmt(s.stand?.hr, 1),
+          fmt(s.stand?.lnRmssd, 3),
+          fmt(s.deltaHr, 1)
+        ].join("\t");
+    copyTextSafe(row, "Excel summary row");
+  }
+
+  // --- Local Storage History (keeps last 20 recordings) ---
+  function loadHistory() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+    catch (_) { return []; }
+  }
+
+  function saveSessionToHistory(session) {
+    try {
+      const list = loadHistory();
+      list.unshift(session);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 20)));
+    } catch (_) { /* Ignore quota/private mode errors */ }
+  }
+
+  function renderHistory() {
+    const list = loadHistory();
+    if (!list.length) {
+      historyList.textContent = "No saved sessions yet.";
+      return;
+    }
+    historyList.innerHTML = "";
+    list.forEach((sess, idx) => {
+      const div = document.createElement("div");
+      div.className = "history-item";
+      const d = sess.dateIso.slice(0, 10);
+      const lnVal = sess.protocol === "seated"
+        ? fmt(sess.summary?.seated?.lnRmssd, 2)
+        : fmt(sess.summary?.supine?.lnRmssd, 2);
+      div.innerHTML = `<span><strong>${d}</strong> · ${sess.protocol} · ln(rMSSD): ${lnVal}</span>`;
+      const btn = document.createElement("button");
+      btn.textContent = "Load";
+      btn.style.cssText = "width:auto; min-height:30px; padding:4px 12px; font-size:0.8rem;";
+      btn.onclick = () => { latestSession = sess; renderResults(sess); };
+      div.appendChild(btn);
+      historyList.appendChild(div);
+    });
+  }
+
+  // Event Wiring
+  connectBtn.onclick = () => connectBLE(false);
+  connectAllBtn.onclick = () => connectBLE(true);
+  disconnectBtn.onclick = disconnectBLE;
+  startBtn.onclick = startProtocol;
+  standBtn.onclick = markStandNow;
+  stopBtn.onclick = () => stopProtocol(false);
+  $("shareCsvBtn").onclick = shareCsv;
+  $("copyCsvBtn").onclick = () => latestSession && copyTextSafe(latestSession.csv, "CSV");
+  $("copyExcelBtn").onclick = copyExcelSummaryRow;
+  $("downloadCsvBtn").onclick = downloadCsv;
+  $("toggleRawBtn").onclick = () => rawCsvBox.classList.toggle("hidden");
+  $("clearHistoryBtn").onclick = () => {
+    localStorage.removeItem(STORAGE_KEY);
+    renderHistory();
+  };
+
+  renderHistory();
+})();
+</script>
+</body>
+</html>
