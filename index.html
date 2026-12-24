@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Morning HRV & Orthostatic Logger</title>
+  <!-- SheetJS for genuine multi-sheet .xlsx export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #0d1117;
@@ -19,7 +21,7 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      padding: 16px 14px 40px;
+      padding: 16px 14px 44px;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -48,23 +50,24 @@
     .row { display: flex; gap: 8px; flex-wrap: wrap; }
     .row > * { flex: 1; min-width: 120px; }
     .inline-row { display: flex; gap: 8px; align-items: stretch; }
-    button, select, input[type="number"] {
+    button, select, input[type="number"], input[type="text"], input[type="email"] {
       width: 100%;
       min-height: 46px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: #21262d;
       color: var(--text);
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       font-weight: 600;
       padding: 9px 12px;
       cursor: pointer;
     }
-    input[type="number"] {
+    input[type="number"], input[type="text"], input[type="email"] {
       background: #0d1117;
       min-height: 38px;
-      padding: 6px 8px;
-      font-size: 0.9rem;
+      padding: 6px 10px;
+      font-size: 0.88rem;
+      font-weight: 500;
       cursor: text;
       font-variant-numeric: tabular-nums;
     }
@@ -73,7 +76,8 @@
     button.start { background: #238636; border-color: #2ea043; color: #fff; }
     button.danger { background: #da3633; border-color: #f85149; color: #fff; }
     button.amber { background: #9e6a03; border-color: var(--amber); color: #fff; }
-    .sub-btn { min-height: 38px; font-size: 0.85rem; font-weight: 500; margin-top: 8px; }
+    button.gmail { background: #c93c37; border-color: #ea4335; color: #fff; }
+    .sub-btn { min-height: 38px; font-size: 0.84rem; font-weight: 500; margin-top: 8px; }
     .live-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -204,8 +208,8 @@
     }
     table.idx-table th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
 
-    /* Challenge Models Card */
-    .challenge-params {
+    /* Challenge Models & Export Panels */
+    .sub-panel {
       background: #0d1117;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -282,7 +286,11 @@
       color: var(--amber);
       margin-bottom: 10px;
     }
-
+    .mono-input {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem !important;
+      color: #79c0ff !important;
+    }
     .warn-text { color: var(--amber); font-size: 0.84rem; margin: 6px 0; }
     .ok-text { color: var(--green); font-size: 0.84rem; margin: 6px 0; }
     textarea {
@@ -294,7 +302,7 @@
       border-radius: 8px;
       padding: 8px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       margin-top: 8px;
     }
     .history-item {
@@ -303,7 +311,8 @@
       align-items: center;
       padding: 8px 0;
       border-bottom: 1px solid var(--border);
-      font-size: 0.85rem;
+      font-size: 0.84rem;
+      gap: 8px;
     }
     .history-item:last-child { border-bottom: none; }
     .small { font-size: 0.78rem; color: var(--muted); }
@@ -405,6 +414,22 @@
     </div>
   </div>
 
+  <!-- GitHub Baselines Sync Card -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <strong>GitHub Baseline File (<code>baselines.txt</code>)</strong>
+      <span id="ghBaselineBadge" class="badge">Checking...</span>
+    </div>
+    <label for="baselineUrlInput">File Path or Raw GitHub URL</label>
+    <div class="inline-row">
+      <input id="baselineUrlInput" type="text" value="./baselines.txt" placeholder="./baselines.txt" style="flex:1;" />
+      <button id="reloadBaselinesBtn" type="button" style="width:auto; min-height:38px; padding:6px 12px; font-size:0.84rem;">Reload</button>
+    </div>
+    <div id="ghBaselineStatus" class="small" style="margin-top:6px;">
+      Upload a <code>baselines.txt</code> file to your repo root (one daily line per day) and the app loads it automatically.
+    </div>
+  </div>
+
   <!-- Results & HRV Indices Card -->
   <div id="resultsCard" class="card hidden">
     <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -414,21 +439,9 @@
     <div id="qualityMsg"></div>
     <div id="heroScoreBox" class="hero-score hidden"></div>
     <div id="metricsContainer"></div>
-    <div class="small" style="margin-bottom:10px;">
+    <div class="small">
       HRV Score = (ln(rMSSD) / 6.5) &times; 100 &middot; HTI = Task Force 7.8125 ms bins &middot; SI = Kubios &radic;Baevsky (50 ms bins).
     </div>
-
-    <div class="row">
-      <button id="shareCsvBtn" class="primary">Share / Save CSV</button>
-      <button id="copyCsvBtn">Copy CSV</button>
-    </div>
-    <div class="row" style="margin-top:8px;">
-      <button id="copyExcelBtn" class="sub-btn">Copy Excel Row</button>
-      <button id="downloadCsvBtn" class="sub-btn">Download .CSV</button>
-    </div>
-    <button id="toggleRawBtn" class="sub-btn">Show / Hide Raw CSV Text</button>
-    <div id="exportStatus" class="small" style="margin-top:6px;"></div>
-    <textarea id="rawCsvBox" class="hidden" readonly></textarea>
   </div>
 
   <!-- Challenge Distance Models Comparison Card -->
@@ -442,8 +455,7 @@
     </div>
     <div id="challengeSubtitle" class="small" style="margin-top:3px;"></div>
 
-    <!-- Adjustable Challenge Parameters for Testing -->
-    <div class="challenge-params">
+    <div class="sub-panel">
       <div class="param-grid-3">
         <div>
           <label for="baseRunInput">Base Run (km)</label>
@@ -459,13 +471,14 @@
         </div>
       </div>
 
-      <label for="baselineModeSelect">Baseline for Models 2 &amp; 3</label>
+      <label for="baselineModeSelect">Baseline Source for Models 2 &amp; 3</label>
       <select id="baselineModeSelect" style="min-height:38px; font-size:0.84rem; padding:6px 10px;">
-        <option value="auto">Auto (30-day saved history if &ge;3, else Test values)</option>
+        <option value="auto">Auto (GitHub baselines.txt + Local if &ge;3, else Test)</option>
+        <option value="github">GitHub baselines.txt Only (fallback to Test if &lt;3)</option>
         <option value="manual">Manual Test Baseline (override)</option>
       </select>
 
-      <div id="manualBaselineRow" class="param-grid-2">
+      <div class="param-grid-2">
         <div>
           <label for="manualMuInput">Test Baseline &mu; (ln)</label>
           <input id="manualMuInput" type="number" step="0.05" min="2.0" max="5.5" value="4.30" />
@@ -482,6 +495,52 @@
     <div id="challengeModelsOut"></div>
   </div>
 
+  <!-- Export & Send via Gmail Card -->
+  <div id="exportCard" class="card hidden">
+    <strong>Export Files &amp; Send via Gmail</strong>
+
+    <!-- 1-Line Baseline TXT preview -->
+    <div class="sub-panel">
+      <label for="baselineLineBox">Daily 1-Line Entry (paste into GitHub <code>baselines.txt</code>)</label>
+      <input id="baselineLineBox" class="mono-input" type="text" readonly />
+      <div class="row" style="margin-top:8px;">
+        <button id="downloadTxtBtn" class="sub-btn" style="margin-top:0;">Download .TXT (1 Line)</button>
+        <button id="copyTxtLineBtn" class="sub-btn" style="margin-top:0;">Copy 1-Line</button>
+      </div>
+    </div>
+
+    <!-- Excel (2 Sheets) -->
+    <div class="row">
+      <button id="downloadXlsxBtn" class="primary">Download Excel (.xlsx — 2 Sheets)</button>
+    </div>
+
+    <!-- Gmail Sending Panel -->
+    <div class="sub-panel">
+      <label for="gmailToInput">Default Recipient Email (saved locally)</label>
+      <input id="gmailToInput" type="email" placeholder="your.email@gmail.com" />
+      <div class="row" style="margin-top:8px;">
+        <button id="shareFilesBtn" class="gmail">Share .xlsx + .txt to Gmail</button>
+        <button id="openGmailBtn">Open Gmail Draft</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button id="shareXlsxOnlyBtn" class="sub-btn" style="margin-top:0;">Share .xlsx Only</button>
+        <button id="openMailtoBtn" class="sub-btn" style="margin-top:0;">Default Mail App</button>
+      </div>
+      <div class="small" style="margin-top:6px;">
+        On iPhone/Bluefy, <strong>Share .xlsx + .txt to Gmail</strong> opens the iOS Share Sheet so you can pick Gmail with both files attached. <strong>Open Gmail Draft</strong> pre-fills To, Subject, summary, and the 1-line baseline in Gmail web/app.
+      </div>
+    </div>
+
+    <!-- Extra Raw CSV / R Tools -->
+    <div class="row">
+      <button id="downloadCsvBtn" class="sub-btn" style="margin-top:0;">Download Raw .CSV</button>
+      <button id="copyMergedBaselinesBtn" class="sub-btn" style="margin-top:0;">Copy Full baselines.txt</button>
+    </div>
+    <button id="toggleRawBtn" class="sub-btn">Show / Hide Raw CSV Text</button>
+    <div id="exportStatus" class="small" style="margin-top:6px;"></div>
+    <textarea id="rawCsvBox" class="hidden" readonly></textarea>
+  </div>
+
   <!-- Local Saved History -->
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
@@ -496,8 +555,9 @@
   const HR_SERVICE_UUID = 0x180D;
   const HR_MEASUREMENT_UUID = 0x2A37;
   const STORAGE_KEY = "morning_hrv_sessions_v2";
-  const PREFS_KEY = "morning_hrv_prefs_v1";
+  const PREFS_KEY = "morning_hrv_prefs_v2";
   const GRAPH_WINDOW_SEC = 60;
+  const BASELINE_HEADER = "# date,protocol,supine_ln,supine_hr,stand_ln,stand_hr,peak_hr,delta_hr,seated_ln,seated_hr,art_pct";
 
   // State
   let bleDevice = null;
@@ -509,7 +569,11 @@
   let protocol = "orthostatic";
   let cueMode = "both";
   let graphMetric = "rr";
-  let challengeSource = "supine"; // "supine" | "stand" for orthostatic
+  let challengeSource = "supine";
+  let gmailTo = "";
+  let baselineUrl = "./baselines.txt";
+  let githubBaselines = []; // Parsed daily records from GitHub baselines.txt
+
   let challengePrefs = {
     baseRun: 10,
     baseBike: 40,
@@ -557,16 +621,18 @@
   const startBtn = $("startBtn");
   const standBtn = $("standBtn");
   const stopBtn = $("stopBtn");
+
+  const ghBaselineBadge = $("ghBaselineBadge");
+  const baselineUrlInput = $("baselineUrlInput");
+  const reloadBaselinesBtn = $("reloadBaselinesBtn");
+  const ghBaselineStatus = $("ghBaselineStatus");
+
   const resultsCard = $("resultsCard");
   const sessionDateLabel = $("sessionDateLabel");
   const qualityMsg = $("qualityMsg");
   const heroScoreBox = $("heroScoreBox");
   const metricsContainer = $("metricsContainer");
-  const rawCsvBox = $("rawCsvBox");
-  const exportStatus = $("exportStatus");
-  const historyList = $("historyList");
 
-  // Challenge DOM
   const challengeCard = $("challengeCard");
   const challengeSourceToggle = $("challengeSourceToggle");
   const srcSupineBtn = $("srcSupineBtn");
@@ -582,6 +648,13 @@
   const challengeGuardrail = $("challengeGuardrail");
   const challengeModelsOut = $("challengeModelsOut");
 
+  const exportCard = $("exportCard");
+  const baselineLineBox = $("baselineLineBox");
+  const gmailToInput = $("gmailToInput");
+  const rawCsvBox = $("rawCsvBox");
+  const exportStatus = $("exportStatus");
+  const historyList = $("historyList");
+
   const canvas = $("rrCanvas");
   const ctx = canvas.getContext("2d");
 
@@ -596,34 +669,51 @@
   }
 
   function fmt(v, d = 1) {
-    return v !== null && v !== undefined && !Number.isNaN(v) ? v.toFixed(d) : "--";
+    return v !== null && v !== undefined && !Number.isNaN(v) ? Number(v).toFixed(d) : "--";
+  }
+
+  function numOrEmpty(v, d = 3) {
+    return v !== null && v !== undefined && !Number.isNaN(v) ? Number(v).toFixed(d) : "";
+  }
+
+  function numOrNull(v, d = 3) {
+    return v !== null && v !== undefined && !Number.isNaN(v) ? Number(Number(v).toFixed(d)) : null;
   }
 
   function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
   function roundHalf(v) { return Math.round(v * 2) / 2; }
   function roundTenth(v) { return Math.round(v * 10) / 10; }
 
+  function localDateStr(isoStr) {
+    const dt = new Date(isoStr);
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, "0");
+    const d = String(dt.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
   // --- Preferences ---
   function loadPrefs() {
     try {
-      const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
+      const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || localStorage.getItem("morning_hrv_prefs_v1") || "{}");
       if (["both", "sound", "vibrate", "none"].includes(saved.cueMode)) {
         cueMode = saved.cueMode;
         cueModeSelect.value = cueMode;
       }
-      if (["rr", "hr"].includes(saved.graphMetric)) {
-        graphMetric = saved.graphMetric;
-      }
-      if (saved.challengePrefs) {
-        challengePrefs = { ...challengePrefs, ...saved.challengePrefs };
-      }
+      if (["rr", "hr"].includes(saved.graphMetric)) graphMetric = saved.graphMetric;
+      if (saved.challengePrefs) challengePrefs = { ...challengePrefs, ...saved.challengePrefs };
+      if (typeof saved.gmailTo === "string") gmailTo = saved.gmailTo;
+      if (typeof saved.baselineUrl === "string" && saved.baselineUrl.trim()) baselineUrl = saved.baselineUrl.trim();
     } catch (_) {}
+
     baseRunInput.value = challengePrefs.baseRun;
     baseBikeInput.value = challengePrefs.baseBike;
     baseSwimInput.value = challengePrefs.baseSwim;
     baselineModeSelect.value = challengePrefs.baselineMode;
     manualMuInput.value = challengePrefs.manualMu;
     manualSdInput.value = challengePrefs.manualSd;
+    gmailToInput.value = gmailTo;
+    baselineUrlInput.value = baselineUrl;
 
     updateCueNote();
     updateGraphToggleUI();
@@ -631,7 +721,13 @@
 
   function savePrefs() {
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ cueMode, graphMetric, challengePrefs }));
+      localStorage.setItem(PREFS_KEY, JSON.stringify({
+        cueMode,
+        graphMetric,
+        challengePrefs,
+        gmailTo,
+        baselineUrl
+      }));
     } catch (_) {}
   }
 
@@ -645,6 +741,119 @@
     } else {
       cueNote.textContent = "Visual countdown only (no sound or vibration).";
     }
+  }
+
+  // --- GitHub baselines.txt Loader & Parser ---
+  // Format (1 line per day):
+  // date,protocol,supine_ln,supine_hr,stand_ln,stand_hr,peak_hr,delta_hr,seated_ln,seated_hr,art_pct
+  function parseNumField(str) {
+    if (str === undefined || str === null) return null;
+    const t = String(str).trim();
+    if (!t || t === "--" || t.toLowerCase() === "na") return null;
+    const n = Number(t);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function parseBaselinesTxt(text) {
+    const lines = text.split(/\r?\n/);
+    const records = [];
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line || line.startsWith("#") || /^date[,\t]/i.test(line)) continue;
+      const parts = line.includes("\t") ? line.split("\t") : line.split(",");
+      if (parts.length < 3) continue;
+      const date = parts[0].trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+
+      records.push({
+        source: "github",
+        date,
+        protocol: (parts[1] || "orthostatic").trim().toLowerCase(),
+        supine_ln: parseNumField(parts[2]),
+        supine_hr: parseNumField(parts[3]),
+        stand_ln: parseNumField(parts[4]),
+        stand_hr: parseNumField(parts[5]),
+        peak_hr: parseNumField(parts[6]),
+        delta_hr: parseNumField(parts[7]),
+        seated_ln: parseNumField(parts[8]),
+        seated_hr: parseNumField(parts[9]),
+        art_pct: parseNumField(parts[10])
+      });
+    }
+    return records;
+  }
+
+  async function fetchGitHubBaselines() {
+    const url = (baselineUrlInput.value || "./baselines.txt").trim();
+    baselineUrl = url;
+    savePrefs();
+
+    ghBaselineBadge.textContent = "Loading...";
+    ghBaselineBadge.className = "badge";
+    try {
+      const bust = `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
+      const resp = await fetch(bust, { cache: "no-store" });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const txt = await resp.text();
+      githubBaselines = parseBaselinesTxt(txt);
+
+      const validCount = githubBaselines.filter((r) => r.art_pct === null || r.art_pct <= 5).length;
+      ghBaselineBadge.textContent = `${githubBaselines.length} days loaded`;
+      ghBaselineBadge.className = githubBaselines.length >= 3 ? "badge ok" : "badge warn";
+      ghBaselineStatus.textContent = githubBaselines.length
+        ? `Loaded ${githubBaselines.length} day(s) from ${url} (${validCount} clean ≤5% artifacts).`
+        : `Connected to ${url}, but no daily lines found yet. Paste lines below the header to populate.`;
+    } catch (err) {
+      githubBaselines = [];
+      ghBaselineBadge.textContent = "Not found";
+      ghBaselineBadge.className = "badge warn";
+      ghBaselineStatus.textContent = `Could not load ${url} (${err.message}). Upload baselines.txt to your repo root when ready; local history & Test values remain active.`;
+    }
+
+    if (latestSession) renderChallengeModels(latestSession);
+  }
+
+  function buildBaselineLine(session) {
+    const day = localDateStr(session.dateIso);
+    const s = session.summary || {};
+    const maxArt = Math.max(
+      s.seated?.artPct ?? 0,
+      s.supine?.artPct ?? 0,
+      s.stand?.artPct ?? 0
+    );
+    return [
+      day,
+      session.protocol,
+      numOrEmpty(s.supine?.lnRmssd, 4),
+      numOrEmpty(s.supine?.hr, 1),
+      numOrEmpty(s.stand?.lnRmssd, 4),
+      numOrEmpty(s.stand?.hr, 1),
+      numOrEmpty(s.hrPeak, 1),
+      numOrEmpty(s.deltaHr, 1),
+      numOrEmpty(s.seated?.lnRmssd, 4),
+      numOrEmpty(s.seated?.hr, 1),
+      numOrEmpty(maxArt, 1)
+    ].join(",");
+  }
+
+  function buildFullMergedBaselinesTxt(currentSession) {
+    const byDate = new Map();
+    for (const r of githubBaselines) {
+      const line = [
+        r.date, r.protocol,
+        numOrEmpty(r.supine_ln, 4), numOrEmpty(r.supine_hr, 1),
+        numOrEmpty(r.stand_ln, 4), numOrEmpty(r.stand_hr, 1),
+        numOrEmpty(r.peak_hr, 1), numOrEmpty(r.delta_hr, 1),
+        numOrEmpty(r.seated_ln, 4), numOrEmpty(r.seated_hr, 1),
+        numOrEmpty(r.art_pct, 1)
+      ].join(",");
+      byDate.set(r.date, line);
+    }
+    if (currentSession) {
+      byDate.set(localDateStr(currentSession.dateIso), buildBaselineLine(currentSession));
+    }
+    const sortedDates = [...byDate.keys()].sort();
+    return [BASELINE_HEADER, ...sortedDates.map((d) => byDate.get(d))].join("\n") + "\n";
   }
 
   // --- Audio & Vibration Cues ---
@@ -771,24 +980,18 @@
     let yMin, yMax;
     if (graphMetric === "rr") {
       if (values.length) {
-        const mn = Math.min(...values);
-        const mx = Math.max(...values);
+        const mn = Math.min(...values), mx = Math.max(...values);
         const pad = Math.max(40, (mx - mn) * 0.15);
         yMin = Math.floor((mn - pad) / 25) * 25;
         yMax = Math.ceil((mx + pad) / 25) * 25;
-      } else {
-        yMin = 600; yMax = 1200;
-      }
+      } else { yMin = 600; yMax = 1200; }
     } else {
       if (values.length) {
-        const mn = Math.min(...values);
-        const mx = Math.max(...values);
+        const mn = Math.min(...values), mx = Math.max(...values);
         const pad = Math.max(4, (mx - mn) * 0.15);
         yMin = Math.max(30, Math.floor((mn - pad) / 5) * 5);
         yMax = Math.ceil((mx + pad) / 5) * 5;
-      } else {
-        yMin = 40; yMax = 100;
-      }
+      } else { yMin = 40; yMax = 100; }
     }
     if (yMax <= yMin) yMax = yMin + 10;
     const yMid = (yMin + yMax) / 2;
@@ -1024,6 +1227,7 @@
     standBtn.disabled = false;
     resultsCard.classList.add("hidden");
     challengeCard.classList.add("hidden");
+    exportCard.classList.add("hidden");
 
     triggerCue("start");
     updateProtocolClock();
@@ -1181,7 +1385,7 @@
     renderHistory();
   }
 
-  // --- Signal Processing & Full HRV Index Calculations ---
+  // --- Signal Processing & HRV Index Calculations ---
   function median(arr) {
     const s = [...arr].sort((a, b) => a - b);
     const mid = Math.floor(s.length / 2);
@@ -1257,12 +1461,8 @@
     const rmssd = Math.sqrt(sumSqDiff / (n - 1));
     const lnRmssd = rmssd > 0 ? Math.log(rmssd) : NaN;
     const pnn50 = (nn50 / (n - 1)) * 100;
+    const hrvScore = !Number.isNaN(lnRmssd) ? clamp((lnRmssd / 6.5) * 100, 0, 100) : null;
 
-    const hrvScore = !Number.isNaN(lnRmssd)
-      ? clamp((lnRmssd / 6.5) * 100, 0, 100)
-      : null;
-
-    // HRV Triangular Index (Task Force 7.8125 ms bins)
     const htiBinWidth = 1000 / 128;
     const htiBins = new Map();
     let maxHtiCount = 0;
@@ -1274,7 +1474,6 @@
     }
     const hti = maxHtiCount > 0 ? n / maxHtiCount : null;
 
-    // Baevsky Stress Index (Kubios sqrt convention, 50 ms bins)
     const siBins = new Map();
     let modalBin = 0, modalCount = 0;
     let minRr = rr[0], maxRr = rr[0];
@@ -1333,26 +1532,78 @@
     };
   }
 
-  // --- Challenge Distance Models (All 3 Models) ---
+  // --- Merged Baseline Calculation (GitHub baselines.txt + Local History) ---
   function getPersonalBaseline(currentSession, sourceKey) {
-    const list = loadHistory();
-    const refTime = new Date(currentSession.dateIso).getTime();
+    const currentDay = localDateStr(currentSession.dateIso);
+    const refMs = new Date(`${currentDay}T12:00:00`).getTime();
     const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
 
-    const vals = [];
-    for (const sess of list) {
-      if (sess.id === currentSession.id) continue;
-      const t = new Date(sess.dateIso).getTime();
-      if (t > refTime || refTime - t > thirtyDaysMs) continue;
-      const v = sess.summary?.[sourceKey]?.lnRmssd;
-      if (typeof v === "number" && !Number.isNaN(v)) vals.push(v);
+    const fieldMap = { supine: "supine_ln", stand: "stand_ln", seated: "seated_ln" };
+    const ghField = fieldMap[sourceKey];
+
+    // Map by date YYYY-MM-DD so duplicates between GitHub and localStorage are never double-counted
+    const byDate = new Map();
+
+    // 1. Add GitHub baselines.txt entries (clean <= 5% artifacts)
+    for (const r of githubBaselines) {
+      if (r.date === currentDay) continue;
+      if (r.art_pct !== null && r.art_pct > 5) continue;
+      const v = r[ghField];
+      if (typeof v === "number" && !Number.isNaN(v)) {
+        byDate.set(r.date, { val: v, fromGh: true });
+      }
     }
 
-    if (vals.length < 3) return { available: false, n: vals.length, mu: null, sd: null };
-    const mu = vals.reduce((a, b) => a + b, 0) / vals.length;
-    const variance = vals.reduce((acc, v) => acc + (v - mu) ** 2, 0) / (vals.length - 1);
+    // 2. Merge localStorage history if mode is "auto"
+    if (challengePrefs.baselineMode === "auto") {
+      const list = loadHistory();
+      for (const sess of list) {
+        if (sess.id === currentSession.id) continue;
+        const d = localDateStr(sess.dateIso);
+        if (d === currentDay || byDate.has(d)) continue;
+        const m = sess.summary?.[sourceKey];
+        if (!m || (m.artPct !== undefined && m.artPct > 5)) continue;
+        if (typeof m.lnRmssd === "number" && !Number.isNaN(m.lnRmssd)) {
+          byDate.set(d, { val: m.lnRmssd, fromGh: false });
+        }
+      }
+    }
+
+    const vals30 = [];
+    const vals7 = [];
+    let ghUsed = 0;
+
+    for (const [d, item] of byDate.entries()) {
+      const tMs = new Date(`${d}T12:00:00`).getTime();
+      const diff = refMs - tMs;
+      if (diff <= 0 || diff > thirtyDaysMs) continue;
+      vals30.push(item.val);
+      if (item.fromGh) ghUsed++;
+      if (diff <= sevenDaysMs) vals7.push(item.val);
+    }
+
+    // Include today's value for 7-day rolling trend
+    const todayVal = currentSession.summary?.[sourceKey]?.lnRmssd;
+    const weekWithToday = typeof todayVal === "number" && !Number.isNaN(todayVal)
+      ? [...vals7, todayVal]
+      : vals7;
+
+    let roll7Mean = null, roll7Cv = null;
+    if (weekWithToday.length >= 3) {
+      roll7Mean = weekWithToday.reduce((a, b) => a + b, 0) / weekWithToday.length;
+      const v7 = weekWithToday.reduce((acc, v) => acc + (v - roll7Mean) ** 2, 0) / (weekWithToday.length - 1);
+      roll7Cv = (Math.sqrt(v7) / roll7Mean) * 100;
+    }
+
+    if (vals30.length < 3) {
+      return { available: false, n: vals30.length, ghUsed, mu: null, sd: null, roll7Mean, roll7Cv };
+    }
+    const mu = vals30.reduce((a, b) => a + b, 0) / vals30.length;
+    const variance = vals30.reduce((acc, v) => acc + (v - mu) ** 2, 0) / (vals30.length - 1);
     const sd = Math.max(Math.sqrt(variance), 0.05);
-    return { available: true, n: vals.length, mu, sd };
+
+    return { available: true, n: vals30.length, ghUsed, mu, sd, roll7Mean, roll7Cv };
   }
 
   function computeAllChallengeModels(session) {
@@ -1375,18 +1626,17 @@
     const baseBike = Math.max(5, Number(challengePrefs.baseBike) || 40);
     const baseSwim = Math.max(0.5, Number(challengePrefs.baseSwim) || 2.5);
 
-    // Resolve baseline for Models 2 & 3
     const histBase = getPersonalBaseline(session, sourceKey);
-    const usePersonal = challengePrefs.baselineMode === "auto" && histBase.available;
+    const usePersonal = challengePrefs.baselineMode !== "manual" && histBase.available;
     const mu = usePersonal ? histBase.mu : (Number(challengePrefs.manualMu) || 4.30);
     const sd = Math.max(0.05, usePersonal ? histBase.sd : (Number(challengePrefs.manualSd) || 0.25));
 
-    // Model 1: Anchored Direct Formula (no baseline needed)
+    // Model 1: Anchored Direct Formula
     const m1Run = roundHalf(clamp((ln - 3.0) * 8, 4, 18));
     const m1Bike = roundHalf(m1Run * 3.5);
     const m1Swim = roundTenth(m1Run * 0.25);
 
-    // Quick HRV Score (0-100) check
+    // Quick HRV Score (0-100) shortcut
     const scoreRun = score !== null ? roundHalf(score / 6) : null;
     const scoreBike = score !== null ? roundHalf(score * 0.6) : null;
     const scoreSwim = score !== null ? roundTenth(score / 25) : null;
@@ -1399,7 +1649,7 @@
     const m2Bike = roundHalf(baseBike * mult);
     const m2Swim = roundTenth(baseSwim * mult);
 
-    // Model 3: SWC Tier + Sport Selector (SWC = mu +/- 0.5 SD)
+    // Model 3: SWC Tier + Sport Selector
     let m3;
     if (rawZ < -1.0) {
       m3 = {
@@ -1407,12 +1657,9 @@
         cls: "tier-red",
         zone: "Below -1.0 SD",
         action: "Zero-impact recovery day — Rest, easy spin, or easy swim only (skip running).",
-        run: "Rest",
-        runDim: true,
-        bike: `${fmt(roundHalf(baseBike * 0.5), 1)} km`,
-        bikeDim: false,
-        swim: `${fmt(roundTenth(baseSwim * 0.6), 1)} km`,
-        swimDim: false
+        run: "Rest", runDim: true,
+        bike: `${fmt(roundHalf(baseBike * 0.5), 1)} km`, bikeDim: false,
+        swim: `${fmt(roundTenth(baseSwim * 0.6), 1)} km`, swimDim: false
       };
     } else if (rawZ < -0.5) {
       m3 = {
@@ -1420,12 +1667,9 @@
         cls: "tier-amber",
         zone: "-1.0 to -0.5 SD",
         action: "Low-impact aerobic day — Bike or Swim in Zone 1–2 (avoid high-impact running).",
-        run: "Skip",
-        runDim: true,
-        bike: `${fmt(roundHalf(baseBike * 0.85), 1)} km`,
-        bikeDim: false,
-        swim: `${fmt(roundTenth(baseSwim * 0.8), 1)} km`,
-        swimDim: false
+        run: "Skip", runDim: true,
+        bike: `${fmt(roundHalf(baseBike * 0.85), 1)} km`, bikeDim: false,
+        swim: `${fmt(roundTenth(baseSwim * 0.8), 1)} km`, swimDim: false
       };
     } else if (rawZ <= 0.5) {
       m3 = {
@@ -1433,12 +1677,9 @@
         cls: "tier-green",
         zone: "Inside SWC (±0.5 SD)",
         action: "Normal readiness — Full choice of Run, Bike, or Swim at base distance.",
-        run: `${fmt(roundHalf(baseRun), 1)} km`,
-        runDim: false,
-        bike: `${fmt(roundHalf(baseBike), 1)} km`,
-        bikeDim: false,
-        swim: `${fmt(roundTenth(baseSwim), 1)} km`,
-        swimDim: false
+        run: `${fmt(roundHalf(baseRun), 1)} km`, runDim: false,
+        bike: `${fmt(roundHalf(baseBike), 1)} km`, bikeDim: false,
+        swim: `${fmt(roundTenth(baseSwim), 1)} km`, swimDim: false
       };
     } else {
       m3 = {
@@ -1446,13 +1687,18 @@
         cls: "tier-super",
         zone: "Above +0.5 SD",
         action: "Peak readiness — Bonus volume or add quality intervals (verify normal HR & fresh legs).",
-        run: `${fmt(roundHalf(baseRun * 1.4), 1)} km`,
-        runDim: false,
-        bike: `${fmt(roundHalf(baseBike * 1.5), 1)} km`,
-        bikeDim: false,
-        swim: `${fmt(roundTenth(baseSwim * 1.4), 1)} km`,
-        swimDim: false
+        run: `${fmt(roundHalf(baseRun * 1.4), 1)} km`, runDim: false,
+        bike: `${fmt(roundHalf(baseBike * 1.5), 1)} km`, bikeDim: false,
+        swim: `${fmt(roundTenth(baseSwim * 1.4), 1)} km`, swimDim: false
       };
+    }
+
+    const alerts = [];
+    if (artPct > 5) {
+      alerts.push(`Artifact veto: ${fmt(artPct, 1)}% artifacts (>5%). Repeat recording before trusting targets.`);
+    }
+    if (rawZ > 1.5) {
+      alerts.push(`High spike check (z = +${fmt(rawZ, 2)}): Confirm normal HR and fresh legs — if fatigued, treat as a Red recovery day.`);
     }
 
     return {
@@ -1461,13 +1707,17 @@
       ln,
       score,
       artPct,
-      mu,
-      sd,
+      baseRun, baseBike, baseSwim,
+      mu, sd,
+      swcLo: mu - 0.5 * sd,
+      swcHi: mu + 0.5 * sd,
       usePersonal,
       histN: histBase.n,
-      rawZ,
-      zClamped,
-      mult,
+      ghUsed: histBase.ghUsed,
+      roll7Mean: histBase.roll7Mean,
+      roll7Cv: histBase.roll7Cv,
+      rawZ, zClamped, mult,
+      alerts,
       m1: { run: m1Run, bike: m1Bike, swim: m1Swim, scoreRun, scoreBike, scoreSwim },
       m2: { run: m2Run, bike: m2Bike, swim: m2Swim },
       m3
@@ -1494,31 +1744,25 @@
     const srcLabel = res.sourceKey.charAt(0).toUpperCase() + res.sourceKey.slice(1);
     challengeSubtitle.textContent = `Using ${srcLabel} ln(rMSSD) = ${fmt(res.ln, 2)} (HRV Score ${fmt(res.score, 0)}).`;
 
-    const swcLo = res.mu - 0.5 * res.sd;
-    const swcHi = res.mu + 0.5 * res.sd;
+    const rollTxt = res.roll7Mean !== null
+      ? ` · 7d mean: ${fmt(res.roll7Mean, 2)} (CV ${fmt(res.roll7Cv, 1)}%)`
+      : "";
+
     if (res.usePersonal) {
-      baselineStatusNote.textContent = `Active: 30-day personal ${res.sourceKey} baseline (n=${res.histN}) · μ=${fmt(res.mu, 2)}, SD=${fmt(res.sd, 2)} · SWC [${fmt(swcLo, 2)}–${fmt(swcHi, 2)}].`;
+      const origin = res.ghUsed > 0 ? `GitHub (${res.ghUsed}) + Local` : "Local history";
+      baselineStatusNote.textContent = `Active: 30-day ${res.sourceKey} baseline [${origin}, n=${res.histN}] · μ=${fmt(res.mu, 2)}, SD=${fmt(res.sd, 2)} · SWC [${fmt(res.swcLo, 2)}–${fmt(res.swcHi, 2)}]${rollTxt}.`;
     } else {
-      baselineStatusNote.textContent = `Active: Test baseline (μ=${fmt(res.mu, 2)}, SD=${fmt(res.sd, 2)}, SWC [${fmt(swcLo, 2)}–${fmt(swcHi, 2)}]) · ${res.histN}/3 prior ${res.sourceKey} sessions saved.`;
+      baselineStatusNote.textContent = `Active: Test baseline (μ=${fmt(res.mu, 2)}, SD=${fmt(res.sd, 2)}, SWC [${fmt(res.swcLo, 2)}–${fmt(res.swcHi, 2)}]) · ${res.histN}/3 prior clean ${res.sourceKey} days available${rollTxt}.`;
     }
 
-    // Guardrail warnings
-    const alerts = [];
-    if (res.artPct > 5) {
-      alerts.push(`Artifact veto: ${fmt(res.artPct, 1)}% artifacts (>5%). Repeat recording before trusting targets.`);
-    }
-    if (res.rawZ > 1.5) {
-      alerts.push(`High spike check (z = +${fmt(res.rawZ, 2)}): Confirm you feel fresh and HR is normal — if legs feel heavy, treat as a Red recovery day.`);
-    }
-    if (alerts.length) {
+    if (res.alerts.length) {
       challengeGuardrail.classList.remove("hidden");
-      challengeGuardrail.innerHTML = alerts.join("<br>");
+      challengeGuardrail.innerHTML = res.alerts.join("<br>");
     } else {
       challengeGuardrail.classList.add("hidden");
     }
 
     challengeModelsOut.innerHTML = `
-      <!-- Model 1 -->
       <div class="model-box">
         <div class="model-head">
           <span class="model-name">1. Anchored Direct Formula</span>
@@ -1535,7 +1779,6 @@
         </div>
       </div>
 
-      <!-- Model 2 -->
       <div class="model-box">
         <div class="model-head">
           <span class="model-name">2. Z-Score Auto-Regulator</span>
@@ -1551,7 +1794,6 @@
         </div>
       </div>
 
-      <!-- Model 3 -->
       <div class="model-box ${res.m3.cls}">
         <div class="model-head">
           <span class="model-name">3. SWC Tier + Sport Selector</span>
@@ -1567,7 +1809,7 @@
     `;
   }
 
-  // --- CSV & Results Rendering ---
+  // --- CSV & Multi-Sheet Excel (.xlsx) Builders ---
   function buildCsv(rawBeats) {
     const header = "beat_index,timestamp_iso,wall_s,rr_time_s,rr_ms,hr_bpm,phase,stand_marker";
     const lines = rawBeats.map((b) =>
@@ -1576,10 +1818,193 @@
     return [header, ...lines].join("\n");
   }
 
+  function parseCsvToBeats(csvStr) {
+    if (!csvStr) return [];
+    const lines = csvStr.trim().split(/\r?\n/);
+    const out = [];
+    for (let i = 1; i < lines.length; i++) {
+      const p = lines[i].split(",");
+      if (p.length < 8) continue;
+      out.push({
+        idx: Number(p[0]),
+        iso: p[1],
+        wall_s: Number(p[2]),
+        rr_time_s: Number(p[3]),
+        rr_ms: Number(p[4]),
+        hr_bpm: Number(p[5]),
+        phase: p[6],
+        stand_marker: Number(p[7])
+      });
+    }
+    return out;
+  }
+
+  function buildXlsxArrayBuffer(session) {
+    if (typeof XLSX === "undefined") {
+      exportStatus.textContent = "Excel library not loaded (needs internet on first load). Use CSV/TXT instead.";
+      return null;
+    }
+
+    const s = session.summary;
+    const ch = computeAllChallengeModels(session);
+    const day = localDateStr(session.dateIso);
+    const baseLine = buildBaselineLine(session);
+
+    // Sheet 1: Summary_Models (HRV Indices + All 3 Challenge Models)
+    const rows = [
+      ["MORNING HRV & CHALLENGE MODELS SUMMARY"],
+      ["Date", day],
+      ["Timestamp (ISO)", session.dateIso],
+      ["Protocol", session.protocol],
+      ["Total Captured Beats", session.beatCount],
+      ["Stand Marker (s)", session.standTimeSec !== null ? session.standTimeSec : "N/A"],
+      ["1-Line Baseline Entry", baseLine],
+      [],
+      ["HRV INDICES & SUMMARY"]
+    ];
+
+    if (s.proto === "seated") {
+      const m = s.seated;
+      rows.push(["Metric", "Seated"]);
+      rows.push(["Mean HR (bpm)", numOrNull(m?.hr, 2)]);
+      rows.push(["HRV Score (0-100)", numOrNull(m?.hrvScore, 1)]);
+      rows.push(["ln(rMSSD)", numOrNull(m?.lnRmssd, 4)]);
+      rows.push(["rMSSD (ms)", numOrNull(m?.rmssd, 2)]);
+      rows.push(["SDNN (ms)", numOrNull(m?.sdnn, 2)]);
+      rows.push(["pNN50 (%)", numOrNull(m?.pnn50, 2)]);
+      rows.push(["HRV Triangular Index (HTI)", numOrNull(m?.hti, 2)]);
+      rows.push(["Stress Index (sqrt SI)", numOrNull(m?.stressIndex, 2)]);
+      rows.push(["Artifact Rate (%)", numOrNull(m?.artPct, 2)]);
+      rows.push(["Analysis Window Beats", m?.n ?? null]);
+    } else {
+      const sup = s.supine, std = s.stand;
+      rows.push(["Metric", "Supine", "Stand", "Delta"]);
+      rows.push(["Mean HR (bpm)", numOrNull(sup?.hr, 2), numOrNull(std?.hr, 2), numOrNull(s.deltaHr, 2)]);
+      rows.push(["Stand Peak HR (bpm)", null, numOrNull(s.hrPeak, 2), null]);
+      rows.push(["HRV Score (0-100)", numOrNull(sup?.hrvScore, 1), numOrNull(std?.hrvScore, 1), sup && std ? numOrNull(std.hrvScore - sup.hrvScore, 1) : null]);
+      rows.push(["ln(rMSSD)", numOrNull(sup?.lnRmssd, 4), numOrNull(std?.lnRmssd, 4), numOrNull(s.deltaLnRmssd, 4)]);
+      rows.push(["rMSSD (ms)", numOrNull(sup?.rmssd, 2), numOrNull(std?.rmssd, 2), null]);
+      rows.push(["SDNN (ms)", numOrNull(sup?.sdnn, 2), numOrNull(std?.sdnn, 2), null]);
+      rows.push(["pNN50 (%)", numOrNull(sup?.pnn50, 2), numOrNull(std?.pnn50, 2), null]);
+      rows.push(["HRV Triangular Index (HTI)", numOrNull(sup?.hti, 2), numOrNull(std?.hti, 2), null]);
+      rows.push(["Stress Index (sqrt SI)", numOrNull(sup?.stressIndex, 2), numOrNull(std?.stressIndex, 2), null]);
+      rows.push(["Artifact Rate (%)", numOrNull(sup?.artPct, 2), numOrNull(std?.artPct, 2), null]);
+      rows.push(["Analysis Window Beats", sup?.n ?? null, std?.n ?? null, null]);
+    }
+
+    rows.push([]);
+    rows.push(["CHALLENGE DISTANCE MODELS"]);
+
+    if (ch.valid) {
+      rows.push(["Source Posture", ch.sourceKey]);
+      rows.push(["Input ln(rMSSD)", numOrNull(ch.ln, 4)]);
+      rows.push(["Baseline Used", ch.usePersonal ? `30-day Personal (n=${ch.histN}, GitHub=${ch.ghUsed})` : "Manual Test Baseline"]);
+      rows.push(["Baseline Mean (mu)", numOrNull(ch.mu, 4)]);
+      rows.push(["Baseline SD", numOrNull(ch.sd, 4)]);
+      rows.push(["SWC Low (mu - 0.5 SD)", numOrNull(ch.swcLo, 4)]);
+      rows.push(["SWC High (mu + 0.5 SD)", numOrNull(ch.swcHi, 4)]);
+      rows.push(["7-Day Rolling Mean", numOrNull(ch.roll7Mean, 4)]);
+      rows.push(["7-Day CV (%)", numOrNull(ch.roll7Cv, 2)]);
+      rows.push(["Daily Z-Score", numOrNull(ch.rawZ, 3)]);
+      rows.push(["Z-Score Multiplier", numOrNull(ch.mult, 3)]);
+      rows.push(["Base Distances (Run / Bike / Swim km)", `${ch.baseRun} / ${ch.baseBike} / ${ch.baseSwim}`]);
+      rows.push(["Guardrail Warnings", ch.alerts.length ? ch.alerts.join(" | ") : "None"]);
+      rows.push([]);
+      rows.push(["Model", "Run (km)", "Bike (km)", "Swim (km)", "Details / Guidance"]);
+      rows.push(["1. Anchored Direct Formula", ch.m1.run, ch.m1.bike, ch.m1.swim, "clamp((ln - 3.0) * 8, 4, 18); ratio 0.25:1:3.5"]);
+      rows.push(["1b. HRV Score Shortcut", ch.m1.scoreRun, ch.m1.scoreBike, ch.m1.scoreSwim, `Score ${fmt(ch.score, 0)} (/6 run, *0.6 bike, /25 swim)`]);
+      rows.push(["2. Z-Score Auto-Regulator", ch.m2.run, ch.m2.bike, ch.m2.swim, `z=${fmt(ch.rawZ, 2)} (clamped ${fmt(ch.zClamped, 2)}), mult=${fmt(ch.mult, 2)}x`]);
+      rows.push([`3. SWC Tier (${ch.m3.tier})`, ch.m3.run, ch.m3.bike, ch.m3.swim, `${ch.m3.zone} — ${ch.m3.action}`]);
+    } else {
+      rows.push(["Status", "Not enough beats in analysis window to compute models."]);
+    }
+
+    const wb = XLSX.utils.book_new();
+    const wsSummary = XLSX.utils.aoa_to_sheet(rows);
+    wsSummary["!cols"] = [{ wch: 32 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 48 }];
+    XLSX.utils.book_append_sheet(wb, wsSummary, "Summary_Models");
+
+    // Sheet 2: Raw_RR (raw + artifact-filtered beat-by-beat series)
+    const rawList = parseCsvToBeats(session.csv);
+    const cleaned = rawList.length ? filterAndInterpolate(rawList, 0.20) : [];
+    const rrRows = [
+      ["beat_index", "timestamp_iso", "wall_s", "rr_time_s", "rr_ms", "rr_clean_ms", "is_artifact", "hr_bpm", "phase", "stand_marker"],
+      ...cleaned.map((b) => [
+        b.idx,
+        b.iso,
+        b.wall_s,
+        b.rr_time_s,
+        b.rr_ms,
+        Number(b.rr_clean.toFixed(2)),
+        b.is_artifact ? 1 : 0,
+        b.hr_bpm,
+        b.phase,
+        b.stand_marker
+      ])
+    ];
+    const wsRaw = XLSX.utils.aoa_to_sheet(rrRows);
+    wsRaw["!cols"] = [
+      { wch: 11 }, { wch: 25 }, { wch: 10 }, { wch: 11 }, { wch: 10 },
+      { wch: 12 }, { wch: 11 }, { wch: 9 }, { wch: 12 }, { wch: 13 }
+    ];
+    XLSX.utils.book_append_sheet(wb, wsRaw, "Raw_RR");
+
+    return XLSX.write(wb, { bookType: "xlsx", type: "array" });
+  }
+
+  function getFilenames(session) {
+    const day = localDateStr(session.dateIso);
+    return {
+      xlsx: `${day}_morning_${session.protocol}_hrv.xlsx`,
+      txt: `${day}_baseline.txt`,
+      csv: `${day}_morning_${session.protocol}_rr.csv`
+    };
+  }
+
+  function buildEmailSummary(session) {
+    const day = localDateStr(session.dateIso);
+    const s = session.summary;
+    const ch = computeAllChallengeModels(session);
+    const baseLine = buildBaselineLine(session);
+    const primary = s.proto === "seated" ? s.seated : s.supine;
+
+    const subject = `Morning HRV ${day} (${session.protocol}) — Score ${fmt(primary?.hrvScore, 0)} | ln(rMSSD) ${fmt(primary?.lnRmssd, 2)}`;
+
+    const lines = [
+      `Morning HRV Summary — ${day} (${session.protocol})`,
+      `----------------------------------------`
+    ];
+
+    if (s.proto === "seated" && s.seated) {
+      lines.push(`Seated HR: ${fmt(s.seated.hr, 1)} bpm | Score: ${fmt(s.seated.hrvScore, 0)} | ln(rMSSD): ${fmt(s.seated.lnRmssd, 3)} | rMSSD: ${fmt(s.seated.rmssd, 1)} ms`);
+      lines.push(`SDNN: ${fmt(s.seated.sdnn, 1)} ms | pNN50: ${fmt(s.seated.pnn50, 1)}% | HTI: ${fmt(s.seated.hti, 1)} | SI: ${fmt(s.seated.stressIndex, 1)} | Artifacts: ${fmt(s.seated.artPct, 1)}%`);
+    } else {
+      lines.push(`Supine: HR ${fmt(s.supine?.hr, 1)} bpm | Score ${fmt(s.supine?.hrvScore, 0)} | ln(rMSSD) ${fmt(s.supine?.lnRmssd, 3)} | rMSSD ${fmt(s.supine?.rmssd, 1)} ms | Artifacts ${fmt(s.supine?.artPct, 1)}%`);
+      lines.push(`Stand:  HR ${fmt(s.stand?.hr, 1)} bpm (Peak ${fmt(s.hrPeak, 1)}, Delta ${fmt(s.deltaHr, 1)}) | Score ${fmt(s.stand?.hrvScore, 0)} | ln(rMSSD) ${fmt(s.stand?.lnRmssd, 3)} | Artifacts ${fmt(s.stand?.artPct, 1)}%`);
+    }
+
+    if (ch.valid) {
+      lines.push(``);
+      lines.push(`Challenge Models (${ch.sourceKey} ln=${fmt(ch.ln, 2)}, mu=${fmt(ch.mu, 2)}, SD=${fmt(ch.sd, 2)}, z=${fmt(ch.rawZ, 2)}):`);
+      lines.push(`1. Anchored Direct: Run ${fmt(ch.m1.run, 1)} km | Bike ${fmt(ch.m1.bike, 1)} km | Swim ${fmt(ch.m1.swim, 1)} km`);
+      lines.push(`2. Z-Score (${fmt(ch.mult, 2)}x): Run ${fmt(ch.m2.run, 1)} km | Bike ${fmt(ch.m2.bike, 1)} km | Swim ${fmt(ch.m2.swim, 1)} km`);
+      lines.push(`3. SWC Tier (${ch.m3.tier}): Run ${ch.m3.run} | Bike ${ch.m3.bike} | Swim ${ch.m3.swim}`);
+    }
+
+    lines.push(``);
+    lines.push(`1-Line Entry for GitHub baselines.txt:`);
+    lines.push(baseLine);
+
+    return { subject, body: lines.join("\n") };
+  }
+
+  // --- Results Rendering ---
   function renderResults(session) {
     resultsCard.classList.remove("hidden");
+    exportCard.classList.remove("hidden");
     sessionDateLabel.textContent = new Date(session.dateIso).toLocaleString();
     rawCsvBox.value = session.csv || "Raw CSV archived (older than 20 sessions).";
+    baselineLineBox.value = buildBaselineLine(session);
     exportStatus.textContent = "";
 
     const s = session.summary;
@@ -1650,9 +2075,16 @@
     renderChallengeModels(session);
   }
 
-  // --- Bluefy-Resilient Export Handlers ---
-  function getFilename(session) {
-    return `${session.dateIso.slice(0, 10)}_morning_${session.protocol}_rr.csv`;
+  // --- Download, Share, and Gmail Export Handlers ---
+  function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
   async function copyTextSafe(text, label) {
@@ -1671,32 +2103,27 @@
       document.body.removeChild(ta);
       exportStatus.textContent = ok
         ? `${label} copied to clipboard.`
-        : "Auto-copy blocked — tap 'Show Raw CSV Text' below to select & copy manually.";
+        : "Auto-copy blocked — select the text box manually to copy.";
     }
   }
 
-  async function shareCsv() {
-    if (!latestSession || !latestSession.csv) {
-      exportStatus.textContent = "No raw CSV available for this archived session.";
-      return;
-    }
-    const filename = getFilename(latestSession);
-    try {
-      const file = new File([latestSession.csv], filename, { type: "text/csv" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: filename });
-        exportStatus.textContent = "Shared CSV file.";
-        return;
-      }
-      if (navigator.share) {
-        await navigator.share({ title: filename, text: latestSession.csv });
-        exportStatus.textContent = "Opened iOS Share Sheet.";
-        return;
-      }
-    } catch (err) {
-      if (err && err.name === "AbortError") return;
-    }
-    copyTextSafe(latestSession.csv, "CSV");
+  function downloadXlsx() {
+    if (!latestSession) return;
+    const buf = buildXlsxArrayBuffer(latestSession);
+    if (!buf) return;
+    const names = getFilenames(latestSession);
+    const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    triggerBlobDownload(blob, names.xlsx);
+    exportStatus.textContent = `Downloaded ${names.xlsx} (2 sheets: Summary_Models + Raw_RR). On Bluefy, use "Share .xlsx + .txt to Gmail" if downloads are blocked.`;
+  }
+
+  function downloadBaselineTxt() {
+    if (!latestSession) return;
+    const names = getFilenames(latestSession);
+    const line = buildBaselineLine(latestSession);
+    const blob = new Blob([line + "\n"], { type: "text/plain;charset=utf-8;" });
+    triggerBlobDownload(blob, names.txt);
+    exportStatus.textContent = `Downloaded ${names.txt} (1 line). Paste it at the bottom of your GitHub baselines.txt.`;
   }
 
   function downloadCsv() {
@@ -1704,57 +2131,78 @@
       exportStatus.textContent = "No raw CSV available for this archived session.";
       return;
     }
+    const names = getFilenames(latestSession);
     const blob = new Blob([latestSession.csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = getFilename(latestSession);
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    exportStatus.textContent = "Triggered download (if blocked in Bluefy, use Share or Copy CSV).";
+    triggerBlobDownload(blob, names.csv);
+    exportStatus.textContent = `Triggered download of ${names.csv}.`;
   }
 
-  function copyExcelSummaryRow() {
+  async function shareFilesForGmail(xlsxOnly = false) {
     if (!latestSession) return;
-    const day = latestSession.dateIso.slice(0, 10);
-    const s = latestSession.summary;
-    const ch = computeAllChallengeModels(latestSession);
-    const extra = ch.valid
-      ? [fmt(ch.m1.run, 1), fmt(ch.m2.run, 1), ch.m3.tier]
-      : ["--", "--", "--"];
+    const names = getFilenames(latestSession);
+    const { subject, body } = buildEmailSummary(latestSession);
+    const files = [];
 
-    const baseCols = s.proto === "seated"
-      ? [
-          day,
-          fmt(s.seated?.hr, 1),
-          fmt(s.seated?.lnRmssd, 3),
-          fmt(s.seated?.rmssd, 1),
-          fmt(s.seated?.hrvScore, 1),
-          fmt(s.seated?.sdnn, 1),
-          fmt(s.seated?.pnn50, 1),
-          fmt(s.seated?.hti, 1),
-          fmt(s.seated?.stressIndex, 1)
-        ]
-      : [
-          day,
-          fmt(s.supine?.hr, 1),
-          fmt(s.supine?.lnRmssd, 3),
-          fmt(s.supine?.hrvScore, 1),
-          fmt(s.hrPeak, 1),
-          fmt(s.stand?.hr, 1),
-          fmt(s.stand?.lnRmssd, 3),
-          fmt(s.deltaHr, 1),
-          fmt(s.supine?.sdnn, 1),
-          fmt(s.supine?.hti, 1),
-          fmt(s.supine?.stressIndex, 1)
-        ];
+    const xlsxBuf = buildXlsxArrayBuffer(latestSession);
+    if (xlsxBuf) {
+      files.push(new File([xlsxBuf], names.xlsx, {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      }));
+    }
+    if (!xlsxOnly) {
+      const txtLine = buildBaselineLine(latestSession) + "\n";
+      files.push(new File([txtLine], names.txt, { type: "text/plain" }));
+    }
 
-    copyTextSafe([...baseCols, ...extra].join("\t"), "Excel summary row (+ models)");
+    try {
+      if (files.length && navigator.canShare && navigator.canShare({ files })) {
+        await navigator.share({ files, title: subject, text: body });
+        exportStatus.textContent = "Opened Share Sheet — pick Gmail to send with file(s) attached.";
+        return;
+      }
+      // If multi-file share isn't supported, try single Excel file
+      if (files.length > 1 && navigator.canShare && navigator.canShare({ files: [files[0]] })) {
+        await navigator.share({ files: [files[0]], title: subject, text: body });
+        exportStatus.textContent = "Browser limited share to 1 file — .xlsx attached and 1-line baseline included in body.";
+        return;
+      }
+      if (navigator.share) {
+        await navigator.share({ title: subject, text: body });
+        exportStatus.textContent = "Shared text summary (file share not supported in this browser; use Download .xlsx + .txt).";
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+
+    // Desktop fallback: download files & open Gmail compose
+    downloadXlsx();
+    if (!xlsxOnly) downloadBaselineTxt();
+    openGmailCompose();
   }
 
-  // --- Local Storage History (Full CSV for 20, summary metrics up to 60 for 30-day baseline) ---
+  function openGmailCompose() {
+    if (!latestSession) return;
+    const { subject, body } = buildEmailSummary(latestSession);
+    const to = encodeURIComponent((gmailToInput.value || "").trim());
+    const su = encodeURIComponent(subject);
+    const bd = encodeURIComponent(body);
+    const url = `https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${su}&body=${bd}`;
+    window.open(url, "_blank", "noopener");
+    exportStatus.textContent = "Opened Gmail draft with summary & 1-line baseline. Attach the downloaded .xlsx/.txt if needed.";
+  }
+
+  function openMailto() {
+    if (!latestSession) return;
+    const { subject, body } = buildEmailSummary(latestSession);
+    const to = encodeURIComponent((gmailToInput.value || "").trim());
+    const su = encodeURIComponent(subject);
+    const bd = encodeURIComponent(body);
+    window.location.href = `mailto:${to}?subject=${su}&body=${bd}`;
+    exportStatus.textContent = "Opened default Mail app with pre-filled summary & 1-line baseline.";
+  }
+
+  // --- Local Storage History ---
   function loadHistory() {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
     catch (_) { return []; }
@@ -1781,7 +2229,7 @@
     list.slice(0, 20).forEach((sess) => {
       const div = document.createElement("div");
       div.className = "history-item";
-      const d = sess.dateIso.slice(0, 10);
+      const d = localDateStr(sess.dateIso);
       const primary = sess.protocol === "seated" ? sess.summary?.seated : sess.summary?.supine;
       div.innerHTML = `<span><strong>${d}</strong> · ${sess.protocol} · Score: ${fmt(primary?.hrvScore, 0)} (ln ${fmt(primary?.lnRmssd, 2)})</span>`;
       const btn = document.createElement("button");
@@ -1813,33 +2261,23 @@
     savePrefs();
     updateCueNote();
   };
-  testCueBtn.onclick = () => {
-    unlockAudio();
-    triggerCue("stand");
-  };
-  modeRrBtn.onclick = () => {
-    graphMetric = "rr";
-    savePrefs();
-    updateGraphToggleUI();
-  };
-  modeHrBtn.onclick = () => {
-    graphMetric = "hr";
-    savePrefs();
-    updateGraphToggleUI();
-  };
-  srcSupineBtn.onclick = () => {
-    challengeSource = "supine";
-    if (latestSession) renderChallengeModels(latestSession);
-  };
-  srcStandBtn.onclick = () => {
-    challengeSource = "stand";
-    if (latestSession) renderChallengeModels(latestSession);
-  };
+  testCueBtn.onclick = () => { unlockAudio(); triggerCue("stand"); };
+  modeRrBtn.onclick = () => { graphMetric = "rr"; savePrefs(); updateGraphToggleUI(); };
+  modeHrBtn.onclick = () => { graphMetric = "hr"; savePrefs(); updateGraphToggleUI(); };
+
+  srcSupineBtn.onclick = () => { challengeSource = "supine"; if (latestSession) renderChallengeModels(latestSession); };
+  srcStandBtn.onclick = () => { challengeSource = "stand"; if (latestSession) renderChallengeModels(latestSession); };
 
   [baseRunInput, baseBikeInput, baseSwimInput, baselineModeSelect, manualMuInput, manualSdInput]
     .forEach((el) => el.addEventListener("input", syncChallengeInputs));
   baselineModeSelect.addEventListener("change", syncChallengeInputs);
 
+  gmailToInput.addEventListener("input", () => {
+    gmailTo = gmailToInput.value.trim();
+    savePrefs();
+  });
+
+  reloadBaselinesBtn.onclick = fetchGitHubBaselines;
   window.addEventListener("resize", drawLiveGraph);
 
   connectBtn.onclick = () => connectBLE(false);
@@ -1848,10 +2286,16 @@
   startBtn.onclick = startProtocol;
   standBtn.onclick = markStandNow;
   stopBtn.onclick = () => stopProtocol(false);
-  $("shareCsvBtn").onclick = shareCsv;
-  $("copyCsvBtn").onclick = () => latestSession?.csv && copyTextSafe(latestSession.csv, "CSV");
-  $("copyExcelBtn").onclick = copyExcelSummaryRow;
+
+  $("downloadXlsxBtn").onclick = downloadXlsx;
+  $("downloadTxtBtn").onclick = downloadBaselineTxt;
+  $("copyTxtLineBtn").onclick = () => latestSession && copyTextSafe(buildBaselineLine(latestSession), "1-line baseline");
+  $("shareFilesBtn").onclick = () => shareFilesForGmail(false);
+  $("shareXlsxOnlyBtn").onclick = () => shareFilesForGmail(true);
+  $("openGmailBtn").onclick = openGmailCompose;
+  $("openMailtoBtn").onclick = openMailto;
   $("downloadCsvBtn").onclick = downloadCsv;
+  $("copyMergedBaselinesBtn").onclick = () => copyTextSafe(buildFullMergedBaselinesTxt(latestSession), "Full baselines.txt");
   $("toggleRawBtn").onclick = () => rawCsvBox.classList.toggle("hidden");
   $("clearHistoryBtn").onclick = () => {
     localStorage.removeItem(STORAGE_KEY);
@@ -1862,6 +2306,7 @@
   resetIdleBanner();
   renderHistory();
   drawLiveGraph();
+  fetchGitHubBaselines();
 })();
 </script>
 </body>
