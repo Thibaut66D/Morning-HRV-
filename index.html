@@ -71,12 +71,17 @@
       cursor: text;
       font-variant-numeric: tabular-nums;
     }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 4px 0;
+    }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     button.start { background: #238636; border-color: #2ea043; color: #fff; }
     button.danger { background: #da3633; border-color: #f85149; color: #fff; }
     button.amber { background: #9e6a03; border-color: var(--amber); color: #fff; }
-    button.gmail { background: #c93c37; border-color: #ea4335; color: #fff; }
     .sub-btn { min-height: 38px; font-size: 0.84rem; font-weight: 500; margin-top: 8px; }
     .live-grid {
       display: grid;
@@ -133,6 +138,24 @@
     }
 
     .control-group { margin: 10px 0; }
+    .sound-options {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      align-items: center;
+    }
+    .vol-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
     .phase-banner {
       text-align: center;
       padding: 12px;
@@ -293,18 +316,6 @@
     }
     .warn-text { color: var(--amber); font-size: 0.84rem; margin: 6px 0; }
     .ok-text { color: var(--green); font-size: 0.84rem; margin: 6px 0; }
-    textarea {
-      width: 100%;
-      height: 150px;
-      background: #0d1117;
-      color: #c9d1d9;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.74rem;
-      margin-top: 8px;
-    }
     .history-item {
       display: flex;
       justify-content: space-between;
@@ -396,7 +407,26 @@
         </select>
         <button id="testCueBtn" type="button" style="width: auto; min-width: 78px;">Test</button>
       </div>
-      <div id="cueNote" class="small" style="margin-top:4px;"></div>
+
+      <!-- Sound Style & Volume Boost Controls -->
+      <div id="soundOptionsBox" class="sound-options">
+        <div>
+          <label for="soundStyleSelect" style="margin-bottom:3px;">Tone Style</label>
+          <select id="soundStyleSelect" style="min-height:36px; font-size:0.82rem; padding:5px 8px;">
+            <option value="chime">Bell Chime (Warm &amp; Loud)</option>
+            <option value="sport">Sport Watch Beep (Sharp)</option>
+          </select>
+        </div>
+        <div>
+          <div class="vol-head">
+            <span>Alert Volume</span>
+            <strong id="volumeValLabel" style="color:var(--text);">100%</strong>
+          </div>
+          <input id="volumeSlider" type="range" min="10" max="100" step="5" value="100" />
+        </div>
+      </div>
+
+      <div id="cueNote" class="small" style="margin-top:5px;"></div>
     </div>
 
     <!-- Countdown (Primary) + Chronometer Below (Smaller) -->
@@ -495,50 +525,20 @@
     <div id="challengeModelsOut"></div>
   </div>
 
-  <!-- Export & Send via Gmail Card -->
+  <!-- Share Card (Single Button Only) -->
   <div id="exportCard" class="card hidden">
-    <strong>Export Files &amp; Send via Gmail</strong>
+    <strong>Share Session</strong>
 
-    <!-- 1-Line Baseline TXT preview -->
     <div class="sub-panel">
-      <label for="baselineLineBox">Daily 1-Line Entry (paste into GitHub <code>baselines.txt</code>)</label>
+      <label for="baselineLineBox">Daily 1-Line Entry (included in email &amp; <code>.txt</code>)</label>
       <input id="baselineLineBox" class="mono-input" type="text" readonly />
-      <div class="row" style="margin-top:8px;">
-        <button id="downloadTxtBtn" class="sub-btn" style="margin-top:0;">Download .TXT (1 Line)</button>
-        <button id="copyTxtLineBtn" class="sub-btn" style="margin-top:0;">Copy 1-Line</button>
-      </div>
+
+      <label for="mailToInput" style="margin-top:10px;">Recipient Email (saved locally)</label>
+      <input id="mailToInput" type="email" placeholder="your.email@gmail.com" />
     </div>
 
-    <!-- Excel (2 Sheets) -->
-    <div class="row">
-      <button id="downloadXlsxBtn" class="primary">Download Excel (.xlsx — 2 Sheets)</button>
-    </div>
-
-    <!-- Gmail Sending Panel -->
-    <div class="sub-panel">
-      <label for="gmailToInput">Default Recipient Email (saved locally)</label>
-      <input id="gmailToInput" type="email" placeholder="your.email@gmail.com" />
-      <div class="row" style="margin-top:8px;">
-        <button id="shareFilesBtn" class="gmail">Share .xlsx + .txt to Gmail</button>
-        <button id="openGmailBtn">Open Gmail Draft</button>
-      </div>
-      <div class="row" style="margin-top:8px;">
-        <button id="shareXlsxOnlyBtn" class="sub-btn" style="margin-top:0;">Share .xlsx Only</button>
-        <button id="openMailtoBtn" class="sub-btn" style="margin-top:0;">Default Mail App</button>
-      </div>
-      <div class="small" style="margin-top:6px;">
-        On iPhone/Bluefy, <strong>Share .xlsx + .txt to Gmail</strong> opens the iOS Share Sheet so you can pick Gmail with both files attached. <strong>Open Gmail Draft</strong> pre-fills To, Subject, summary, and the 1-line baseline in Gmail web/app.
-      </div>
-    </div>
-
-    <!-- Extra Raw CSV / R Tools -->
-    <div class="row">
-      <button id="downloadCsvBtn" class="sub-btn" style="margin-top:0;">Download Raw .CSV</button>
-      <button id="copyMergedBaselinesBtn" class="sub-btn" style="margin-top:0;">Copy Full baselines.txt</button>
-    </div>
-    <button id="toggleRawBtn" class="sub-btn">Show / Hide Raw CSV Text</button>
-    <div id="exportStatus" class="small" style="margin-top:6px;"></div>
-    <textarea id="rawCsvBox" class="hidden" readonly></textarea>
+    <button id="shareMailBtn" class="primary" type="button">Share via Default Mail App</button>
+    <div id="exportStatus" class="small" style="margin-top:8px;"></div>
   </div>
 
   <!-- Local Saved History -->
@@ -557,22 +557,27 @@
   const STORAGE_KEY = "morning_hrv_sessions_v2";
   const PREFS_KEY = "morning_hrv_prefs_v2";
   const GRAPH_WINDOW_SEC = 60;
-  const BASELINE_HEADER = "# date,protocol,supine_ln,supine_hr,stand_ln,stand_hr,peak_hr,delta_hr,seated_ln,seated_hr,art_pct";
 
   // State
   let bleDevice = null;
   let hrChar = null;
   let audioCtx = null;
+  let masterGain = null;
+  let masterLimiter = null;
   let wakeLock = null;
 
   let isRecording = false;
   let protocol = "orthostatic";
   let cueMode = "both";
+  let soundStyle = "chime";
+  let alertVolume = 100;
+  let testCueCycleIdx = 0;
+
   let graphMetric = "rr";
   let challengeSource = "supine";
-  let gmailTo = "";
+  let mailTo = "";
   let baselineUrl = "./baselines.txt";
-  let githubBaselines = []; // Parsed daily records from GitHub baselines.txt
+  let githubBaselines = [];
 
   let challengePrefs = {
     baseRun: 10,
@@ -611,6 +616,10 @@
   const protocolSelect = $("protocolSelect");
   const cueModeSelect = $("cueModeSelect");
   const testCueBtn = $("testCueBtn");
+  const soundOptionsBox = $("soundOptionsBox");
+  const soundStyleSelect = $("soundStyleSelect");
+  const volumeSlider = $("volumeSlider");
+  const volumeValLabel = $("volumeValLabel");
   const cueNote = $("cueNote");
   const iosHapticLabel = $("iosHapticLabel");
   const phaseBanner = $("phaseBanner");
@@ -650,8 +659,8 @@
 
   const exportCard = $("exportCard");
   const baselineLineBox = $("baselineLineBox");
-  const gmailToInput = $("gmailToInput");
-  const rawCsvBox = $("rawCsvBox");
+  const mailToInput = $("mailToInput");
+  const shareMailBtn = $("shareMailBtn");
   const exportStatus = $("exportStatus");
   const historyList = $("historyList");
 
@@ -700,22 +709,32 @@
         cueMode = saved.cueMode;
         cueModeSelect.value = cueMode;
       }
+      if (["chime", "sport"].includes(saved.soundStyle)) {
+        soundStyle = saved.soundStyle;
+        soundStyleSelect.value = soundStyle;
+      }
+      if (typeof saved.alertVolume === "number" && saved.alertVolume >= 10 && saved.alertVolume <= 100) {
+        alertVolume = saved.alertVolume;
+        volumeSlider.value = alertVolume;
+      }
       if (["rr", "hr"].includes(saved.graphMetric)) graphMetric = saved.graphMetric;
       if (saved.challengePrefs) challengePrefs = { ...challengePrefs, ...saved.challengePrefs };
-      if (typeof saved.gmailTo === "string") gmailTo = saved.gmailTo;
+      if (typeof saved.mailTo === "string") mailTo = saved.mailTo;
+      else if (typeof saved.gmailTo === "string") mailTo = saved.gmailTo;
       if (typeof saved.baselineUrl === "string" && saved.baselineUrl.trim()) baselineUrl = saved.baselineUrl.trim();
     } catch (_) {}
 
+    volumeValLabel.textContent = `${alertVolume}%`;
     baseRunInput.value = challengePrefs.baseRun;
     baseBikeInput.value = challengePrefs.baseBike;
     baseSwimInput.value = challengePrefs.baseSwim;
     baselineModeSelect.value = challengePrefs.baselineMode;
     manualMuInput.value = challengePrefs.manualMu;
     manualSdInput.value = challengePrefs.manualSd;
-    gmailToInput.value = gmailTo;
+    mailToInput.value = mailTo;
     baselineUrlInput.value = baselineUrl;
 
-    updateCueNote();
+    updateCueUI();
     updateGraphToggleUI();
   }
 
@@ -723,19 +742,24 @@
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify({
         cueMode,
+        soundStyle,
+        alertVolume,
         graphMetric,
         challengePrefs,
-        gmailTo,
+        mailTo,
         baselineUrl
       }));
     } catch (_) {}
   }
 
-  function updateCueNote() {
+  function updateCueUI() {
+    const soundEnabled = cueMode === "sound" || cueMode === "both";
+    soundOptionsBox.classList.toggle("hidden", !soundEnabled);
+
     if ((cueMode === "vibrate" || cueMode === "both") && !hasWebVibrate) {
-      cueNote.textContent = "Note: iPhone/Bluefy restricts web timer vibration — keep Silent Switch OFF for reliable audio cues.";
-    } else if (cueMode === "sound" || cueMode === "both") {
-      cueNote.textContent = "On iPhone, switch the side Silent Switch OFF so audio cues play.";
+      cueNote.textContent = "iPhone/Bluefy: flip side Silent Switch OFF & raise Media Volume for loudest alerts.";
+    } else if (soundEnabled) {
+      cueNote.textContent = "Distinct tones play for Start, Phase Change, Stand Up, and Finish (tap Test to preview).";
     } else if (cueMode === "vibrate") {
       cueNote.textContent = "Vibration cues active at the end of every sequence.";
     } else {
@@ -743,9 +767,167 @@
     }
   }
 
+  // --- Loud Harmonic Web Audio Engine + Limiter ---
+  function ensureAudioChain() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return false;
+
+    if (!audioCtx) {
+      audioCtx = new AudioContextClass();
+      masterGain = audioCtx.createGain();
+      masterLimiter = audioCtx.createDynamicsCompressor();
+
+      masterLimiter.threshold.setValueAtTime(-5, audioCtx.currentTime);
+      masterLimiter.knee.setValueAtTime(10, audioCtx.currentTime);
+      masterLimiter.ratio.setValueAtTime(12, audioCtx.currentTime);
+      masterLimiter.attack.setValueAtTime(0.002, audioCtx.currentTime);
+      masterLimiter.release.setValueAtTime(0.12, audioCtx.currentTime);
+
+      masterGain.connect(masterLimiter);
+      masterLimiter.connect(audioCtx.destination);
+    }
+
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+
+    const normalized = clamp(alertVolume / 100, 0.05, 1);
+    masterGain.gain.setValueAtTime(normalized * 1.6, audioCtx.currentTime);
+    return true;
+  }
+
+  function unlockAudio() {
+    if (!ensureAudioChain()) return;
+    try {
+      const buf = audioCtx.createBuffer(1, 1, 22050);
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.connect(audioCtx.destination);
+      src.start(0);
+    } catch (_) {}
+  }
+
+  function scheduleChimeNote(startTime, freq, durationSec, peak = 0.85) {
+    const partials = [
+      { mult: 1, type: "triangle", amp: peak * 0.72, dur: durationSec },
+      { mult: 2, type: "sine",     amp: peak * 0.34, dur: durationSec * 0.78 },
+      { mult: 3, type: "sine",     amp: peak * 0.14, dur: durationSec * 0.48 }
+    ];
+
+    partials.forEach((p) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = p.type;
+      osc.frequency.setValueAtTime(freq * p.mult, startTime);
+
+      const attackEnd = startTime + 0.008;
+      const decayEnd = startTime + Math.max(0.06, p.dur);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(p.amp, attackEnd);
+      gain.gain.exponentialRampToValueAtTime(0.0001, decayEnd);
+
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(startTime);
+      osc.stop(decayEnd + 0.02);
+    });
+  }
+
+  function scheduleSportPip(startTime, freq, durationSec, peak = 0.9) {
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc1.type = "triangle";
+    osc1.frequency.setValueAtTime(freq, startTime);
+    osc2.type = "sine";
+    osc2.frequency.setValueAtTime(freq * 1.5, startTime);
+
+    const g2 = audioCtx.createGain();
+    g2.gain.setValueAtTime(0.28, startTime);
+
+    const end = startTime + durationSec;
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(peak, startTime + 0.006);
+    gain.gain.setValueAtTime(peak * 0.92, Math.max(startTime + 0.01, end - 0.02));
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+    osc1.connect(gain);
+    osc2.connect(g2);
+    g2.connect(gain);
+    gain.connect(masterGain);
+
+    osc1.start(startTime);
+    osc2.start(startTime);
+    osc1.stop(end + 0.02);
+    osc2.stop(end + 0.02);
+  }
+
+  function playAlertSound(kind) {
+    if (!ensureAudioChain()) return;
+    const t0 = audioCtx.currentTime + 0.02;
+
+    if (soundStyle === "sport") {
+      const seqs = {
+        start:      [[0.00, 1400, 0.11, 0.85]],
+        transition: [[0.00, 1650, 0.12, 0.90], [0.17, 1650, 0.14, 0.90]],
+        stand:      [[0.00, 1600, 0.14, 0.95], [0.18, 2000, 0.14, 0.98], [0.36, 2400, 0.24, 1.00]],
+        finish:     [[0.00, 1800, 0.11, 0.92], [0.15, 1800, 0.11, 0.92], [0.30, 1800, 0.11, 0.92], [0.46, 2300, 0.42, 1.00]]
+      };
+      (seqs[kind] || seqs.transition).forEach(([off, freq, dur, pk]) =>
+        scheduleSportPip(t0 + off, freq, dur, pk)
+      );
+      return;
+    }
+
+    const chimes = {
+      start:      [[0.00, 587.33, 0.26, 0.78], [0.14, 880.00, 0.36, 0.85]],
+      transition: [[0.00, 783.99, 0.28, 0.88], [0.15, 1174.66, 0.46, 0.92]],
+      stand:      [[0.00, 659.25, 0.24, 0.92], [0.14, 880.00, 0.24, 0.96], [0.28, 1318.51, 0.58, 1.00]],
+      finish:     [[0.00, 523.25, 0.24, 0.85], [0.13, 659.25, 0.24, 0.90], [0.26, 783.99, 0.26, 0.95], [0.40, 1046.50, 0.72, 1.00]]
+    };
+    (chimes[kind] || chimes.transition).forEach(([off, freq, dur, pk]) =>
+      scheduleChimeNote(t0 + off, freq, dur, pk)
+    );
+  }
+
+  function playVibration(pattern) {
+    if (hasWebVibrate) {
+      try { navigator.vibrate(pattern); } catch (_) {}
+      return;
+    }
+    try { iosHapticLabel.click(); } catch (_) {}
+  }
+
+  function triggerCue(kind) {
+    if (cueMode === "none") return;
+    const wantSound = cueMode === "sound" || cueMode === "both";
+    const wantVibe = cueMode === "vibrate" || cueMode === "both";
+    const vibes = {
+      start:      [100],
+      transition: [240],
+      stand:      [240, 100, 240],
+      finish:     [220, 100, 220, 100, 450]
+    };
+    if (wantSound) playAlertSound(kind);
+    if (wantVibe) playVibration(vibes[kind] || vibes.transition);
+  }
+
+  async function requestWakeLock() {
+    try {
+      if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");
+    } catch (_) {}
+  }
+
+  function releaseWakeLock() {
+    if (wakeLock) {
+      wakeLock.release().catch(() => {});
+      wakeLock = null;
+    }
+  }
+
   // --- GitHub baselines.txt Loader & Parser ---
-  // Format (1 line per day):
-  // date,protocol,supine_ln,supine_hr,stand_ln,stand_hr,peak_hr,delta_hr,seated_ln,seated_hr,art_pct
   function parseNumField(str) {
     if (str === undefined || str === null) return null;
     const t = String(str).trim();
@@ -834,89 +1016,6 @@
       numOrEmpty(s.seated?.hr, 1),
       numOrEmpty(maxArt, 1)
     ].join(",");
-  }
-
-  function buildFullMergedBaselinesTxt(currentSession) {
-    const byDate = new Map();
-    for (const r of githubBaselines) {
-      const line = [
-        r.date, r.protocol,
-        numOrEmpty(r.supine_ln, 4), numOrEmpty(r.supine_hr, 1),
-        numOrEmpty(r.stand_ln, 4), numOrEmpty(r.stand_hr, 1),
-        numOrEmpty(r.peak_hr, 1), numOrEmpty(r.delta_hr, 1),
-        numOrEmpty(r.seated_ln, 4), numOrEmpty(r.seated_hr, 1),
-        numOrEmpty(r.art_pct, 1)
-      ].join(",");
-      byDate.set(r.date, line);
-    }
-    if (currentSession) {
-      byDate.set(localDateStr(currentSession.dateIso), buildBaselineLine(currentSession));
-    }
-    const sortedDates = [...byDate.keys()].sort();
-    return [BASELINE_HEADER, ...sortedDates.map((d) => byDate.get(d))].join("\n") + "\n";
-  }
-
-  // --- Audio & Vibration Cues ---
-  function unlockAudio() {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return;
-    if (!audioCtx) audioCtx = new AudioContextClass();
-    if (audioCtx.state === "suspended") audioCtx.resume();
-  }
-
-  function playTone(freq, durationMs, count) {
-    if (!audioCtx) return;
-    if (audioCtx.state === "suspended") audioCtx.resume();
-    for (let i = 0; i < count; i++) {
-      const start = audioCtx.currentTime + i * ((durationMs + 110) / 1000);
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.001, start);
-      gain.gain.exponentialRampToValueAtTime(0.28, start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + durationMs / 1000);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(start);
-      osc.stop(start + durationMs / 1000 + 0.02);
-    }
-  }
-
-  function playVibration(pattern) {
-    if (hasWebVibrate) {
-      try { navigator.vibrate(pattern); } catch (_) {}
-      return;
-    }
-    try { iosHapticLabel.click(); } catch (_) {}
-  }
-
-  function triggerCue(kind) {
-    if (cueMode === "none") return;
-    const wantSound = cueMode === "sound" || cueMode === "both";
-    const wantVibe = cueMode === "vibrate" || cueMode === "both";
-    const profiles = {
-      start:      { freq: 520, dur: 120, count: 1, vibe: [100] },
-      transition: { freq: 660, dur: 160, count: 1, vibe: [220] },
-      stand:      { freq: 920, dur: 180, count: 2, vibe: [220, 100, 220] },
-      finish:     { freq: 880, dur: 220, count: 3, vibe: [220, 100, 220, 100, 420] }
-    };
-    const p = profiles[kind] || profiles.transition;
-    if (wantSound) playTone(p.freq, p.dur, p.count);
-    if (wantVibe) playVibration(p.vibe);
-  }
-
-  async function requestWakeLock() {
-    try {
-      if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");
-    } catch (_) {}
-  }
-
-  function releaseWakeLock() {
-    if (wakeLock) {
-      wakeLock.release().catch(() => {});
-      wakeLock = null;
-    }
   }
 
   function resetIdleBanner() {
@@ -1249,6 +1348,10 @@
 
   function updateProtocolClock() {
     if (!isRecording) return;
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+
     const elapsed = (performance.now() - recordStartWallMs) / 1000;
     phaseBanner.className = "phase-banner";
 
@@ -1542,10 +1645,8 @@
     const fieldMap = { supine: "supine_ln", stand: "stand_ln", seated: "seated_ln" };
     const ghField = fieldMap[sourceKey];
 
-    // Map by date YYYY-MM-DD so duplicates between GitHub and localStorage are never double-counted
     const byDate = new Map();
 
-    // 1. Add GitHub baselines.txt entries (clean <= 5% artifacts)
     for (const r of githubBaselines) {
       if (r.date === currentDay) continue;
       if (r.art_pct !== null && r.art_pct > 5) continue;
@@ -1555,7 +1656,6 @@
       }
     }
 
-    // 2. Merge localStorage history if mode is "auto"
     if (challengePrefs.baselineMode === "auto") {
       const list = loadHistory();
       for (const sess of list) {
@@ -1583,7 +1683,6 @@
       if (diff <= sevenDaysMs) vals7.push(item.val);
     }
 
-    // Include today's value for 7-day rolling trend
     const todayVal = currentSession.summary?.[sourceKey]?.lnRmssd;
     const weekWithToday = typeof todayVal === "number" && !Number.isNaN(todayVal)
       ? [...vals7, todayVal]
@@ -1631,17 +1730,14 @@
     const mu = usePersonal ? histBase.mu : (Number(challengePrefs.manualMu) || 4.30);
     const sd = Math.max(0.05, usePersonal ? histBase.sd : (Number(challengePrefs.manualSd) || 0.25));
 
-    // Model 1: Anchored Direct Formula
     const m1Run = roundHalf(clamp((ln - 3.0) * 8, 4, 18));
     const m1Bike = roundHalf(m1Run * 3.5);
     const m1Swim = roundTenth(m1Run * 0.25);
 
-    // Quick HRV Score (0-100) shortcut
     const scoreRun = score !== null ? roundHalf(score / 6) : null;
     const scoreBike = score !== null ? roundHalf(score * 0.6) : null;
     const scoreSwim = score !== null ? roundTenth(score / 25) : null;
 
-    // Model 2: Z-Score Auto-Regulator
     const rawZ = (ln - mu) / sd;
     const zClamped = clamp(rawZ, -2, 2);
     const mult = 1 + 0.25 * zClamped;
@@ -1649,7 +1745,6 @@
     const m2Bike = roundHalf(baseBike * mult);
     const m2Swim = roundTenth(baseSwim * mult);
 
-    // Model 3: SWC Tier + Sport Selector
     let m3;
     if (rawZ < -1.0) {
       m3 = {
@@ -1704,9 +1799,7 @@
     return {
       valid: true,
       sourceKey,
-      ln,
-      score,
-      artPct,
+      ln, score, artPct,
       baseRun, baseBike, baseSwim,
       mu, sd,
       swcLo: mu - 0.5 * sd,
@@ -1840,17 +1933,13 @@
   }
 
   function buildXlsxArrayBuffer(session) {
-    if (typeof XLSX === "undefined") {
-      exportStatus.textContent = "Excel library not loaded (needs internet on first load). Use CSV/TXT instead.";
-      return null;
-    }
+    if (typeof XLSX === "undefined") return null;
 
     const s = session.summary;
     const ch = computeAllChallengeModels(session);
     const day = localDateStr(session.dateIso);
     const baseLine = buildBaselineLine(session);
 
-    // Sheet 1: Summary_Models (HRV Indices + All 3 Challenge Models)
     const rows = [
       ["MORNING HRV & CHALLENGE MODELS SUMMARY"],
       ["Date", day],
@@ -1924,7 +2013,6 @@
     wsSummary["!cols"] = [{ wch: 32 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 48 }];
     XLSX.utils.book_append_sheet(wb, wsSummary, "Summary_Models");
 
-    // Sheet 2: Raw_RR (raw + artifact-filtered beat-by-beat series)
     const rawList = parseCsvToBeats(session.csv);
     const cleaned = rawList.length ? filterAndInterpolate(rawList, 0.20) : [];
     const rrRows = [
@@ -1956,8 +2044,7 @@
     const day = localDateStr(session.dateIso);
     return {
       xlsx: `${day}_morning_${session.protocol}_hrv.xlsx`,
-      txt: `${day}_baseline.txt`,
-      csv: `${day}_morning_${session.protocol}_rr.csv`
+      txt: `${day}_baseline.txt`
     };
   }
 
@@ -2003,7 +2090,6 @@
     resultsCard.classList.remove("hidden");
     exportCard.classList.remove("hidden");
     sessionDateLabel.textContent = new Date(session.dateIso).toLocaleString();
-    rawCsvBox.value = session.csv || "Raw CSV archived (older than 20 sessions).";
     baselineLineBox.value = buildBaselineLine(session);
     exportStatus.textContent = "";
 
@@ -2075,69 +2161,8 @@
     renderChallengeModels(session);
   }
 
-  // --- Download, Share, and Gmail Export Handlers ---
-  function triggerBlobDownload(blob, filename) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-  }
-
-  async function copyTextSafe(text, label) {
-    try {
-      await navigator.clipboard.writeText(text);
-      exportStatus.textContent = `${label} copied to clipboard.`;
-    } catch (_) {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      const ok = document.execCommand("copy");
-      document.body.removeChild(ta);
-      exportStatus.textContent = ok
-        ? `${label} copied to clipboard.`
-        : "Auto-copy blocked — select the text box manually to copy.";
-    }
-  }
-
-  function downloadXlsx() {
-    if (!latestSession) return;
-    const buf = buildXlsxArrayBuffer(latestSession);
-    if (!buf) return;
-    const names = getFilenames(latestSession);
-    const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-    triggerBlobDownload(blob, names.xlsx);
-    exportStatus.textContent = `Downloaded ${names.xlsx} (2 sheets: Summary_Models + Raw_RR). On Bluefy, use "Share .xlsx + .txt to Gmail" if downloads are blocked.`;
-  }
-
-  function downloadBaselineTxt() {
-    if (!latestSession) return;
-    const names = getFilenames(latestSession);
-    const line = buildBaselineLine(latestSession);
-    const blob = new Blob([line + "\n"], { type: "text/plain;charset=utf-8;" });
-    triggerBlobDownload(blob, names.txt);
-    exportStatus.textContent = `Downloaded ${names.txt} (1 line). Paste it at the bottom of your GitHub baselines.txt.`;
-  }
-
-  function downloadCsv() {
-    if (!latestSession || !latestSession.csv) {
-      exportStatus.textContent = "No raw CSV available for this archived session.";
-      return;
-    }
-    const names = getFilenames(latestSession);
-    const blob = new Blob([latestSession.csv], { type: "text/csv;charset=utf-8;" });
-    triggerBlobDownload(blob, names.csv);
-    exportStatus.textContent = `Triggered download of ${names.csv}.`;
-  }
-
-  async function shareFilesForGmail(xlsxOnly = false) {
+  // --- Single Share Button (Attaches .xlsx + .txt via Share Sheet, falls back to mailto:) ---
+  async function shareViaDefaultMail() {
     if (!latestSession) return;
     const names = getFilenames(latestSession);
     const { subject, body } = buildEmailSummary(latestSession);
@@ -2149,57 +2174,31 @@
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
       }));
     }
-    if (!xlsxOnly) {
-      const txtLine = buildBaselineLine(latestSession) + "\n";
-      files.push(new File([txtLine], names.txt, { type: "text/plain" }));
-    }
+    const txtLine = buildBaselineLine(latestSession) + "\n";
+    files.push(new File([txtLine], names.txt, { type: "text/plain" }));
 
+    // 1. Try native Share Sheet with both files so Mail attaches .xlsx + .txt
     try {
       if (files.length && navigator.canShare && navigator.canShare({ files })) {
         await navigator.share({ files, title: subject, text: body });
-        exportStatus.textContent = "Opened Share Sheet — pick Gmail to send with file(s) attached.";
+        exportStatus.textContent = "Shared .xlsx (2 sheets) + .txt baseline file via Share Sheet.";
         return;
       }
-      // If multi-file share isn't supported, try single Excel file
       if (files.length > 1 && navigator.canShare && navigator.canShare({ files: [files[0]] })) {
         await navigator.share({ files: [files[0]], title: subject, text: body });
-        exportStatus.textContent = "Browser limited share to 1 file — .xlsx attached and 1-line baseline included in body.";
-        return;
-      }
-      if (navigator.share) {
-        await navigator.share({ title: subject, text: body });
-        exportStatus.textContent = "Shared text summary (file share not supported in this browser; use Download .xlsx + .txt).";
+        exportStatus.textContent = "Shared .xlsx file (1-line baseline included in message body).";
         return;
       }
     } catch (err) {
       if (err && err.name === "AbortError") return;
     }
 
-    // Desktop fallback: download files & open Gmail compose
-    downloadXlsx();
-    if (!xlsxOnly) downloadBaselineTxt();
-    openGmailCompose();
-  }
-
-  function openGmailCompose() {
-    if (!latestSession) return;
-    const { subject, body } = buildEmailSummary(latestSession);
-    const to = encodeURIComponent((gmailToInput.value || "").trim());
-    const su = encodeURIComponent(subject);
-    const bd = encodeURIComponent(body);
-    const url = `https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${su}&body=${bd}`;
-    window.open(url, "_blank", "noopener");
-    exportStatus.textContent = "Opened Gmail draft with summary & 1-line baseline. Attach the downloaded .xlsx/.txt if needed.";
-  }
-
-  function openMailto() {
-    if (!latestSession) return;
-    const { subject, body } = buildEmailSummary(latestSession);
-    const to = encodeURIComponent((gmailToInput.value || "").trim());
+    // 2. Fallback: open Default Mail App directly via mailto: with summary & 1-line baseline
+    const to = encodeURIComponent((mailToInput.value || "").trim());
     const su = encodeURIComponent(subject);
     const bd = encodeURIComponent(body);
     window.location.href = `mailto:${to}?subject=${su}&body=${bd}`;
-    exportStatus.textContent = "Opened default Mail app with pre-filled summary & 1-line baseline.";
+    exportStatus.textContent = "Opened Default Mail App with full summary and 1-line baseline.";
   }
 
   // --- Local Storage History ---
@@ -2256,12 +2255,44 @@
 
   // Event Wiring
   protocolSelect.onchange = resetIdleBanner;
+
   cueModeSelect.onchange = () => {
     cueMode = cueModeSelect.value;
     savePrefs();
-    updateCueNote();
+    updateCueUI();
   };
-  testCueBtn.onclick = () => { unlockAudio(); triggerCue("stand"); };
+
+  soundStyleSelect.onchange = () => {
+    soundStyle = soundStyleSelect.value;
+    savePrefs();
+    unlockAudio();
+    triggerCue("stand");
+  };
+
+  volumeSlider.oninput = () => {
+    alertVolume = Number(volumeSlider.value) || 100;
+    volumeValLabel.textContent = `${alertVolume}%`;
+    savePrefs();
+  };
+
+  volumeSlider.onchange = () => {
+    unlockAudio();
+    triggerCue("transition");
+  };
+
+  testCueBtn.onclick = () => {
+    unlockAudio();
+    const previewOrder = [
+      { key: "transition", label: "Phase Transition" },
+      { key: "stand",      label: "Stand Up" },
+      { key: "finish",     label: "Finish" }
+    ];
+    const item = previewOrder[testCueCycleIdx % previewOrder.length];
+    testCueCycleIdx++;
+    triggerCue(item.key);
+    cueNote.textContent = `Played "${item.label}" cue (${soundStyle === "chime" ? "Bell Chime" : "Sport Beep"} at ${alertVolume}%). Tap Test again for next cue.`;
+  };
+
   modeRrBtn.onclick = () => { graphMetric = "rr"; savePrefs(); updateGraphToggleUI(); };
   modeHrBtn.onclick = () => { graphMetric = "hr"; savePrefs(); updateGraphToggleUI(); };
 
@@ -2272,8 +2303,8 @@
     .forEach((el) => el.addEventListener("input", syncChallengeInputs));
   baselineModeSelect.addEventListener("change", syncChallengeInputs);
 
-  gmailToInput.addEventListener("input", () => {
-    gmailTo = gmailToInput.value.trim();
+  mailToInput.addEventListener("input", () => {
+    mailTo = mailToInput.value.trim();
     savePrefs();
   });
 
@@ -2287,16 +2318,7 @@
   standBtn.onclick = markStandNow;
   stopBtn.onclick = () => stopProtocol(false);
 
-  $("downloadXlsxBtn").onclick = downloadXlsx;
-  $("downloadTxtBtn").onclick = downloadBaselineTxt;
-  $("copyTxtLineBtn").onclick = () => latestSession && copyTextSafe(buildBaselineLine(latestSession), "1-line baseline");
-  $("shareFilesBtn").onclick = () => shareFilesForGmail(false);
-  $("shareXlsxOnlyBtn").onclick = () => shareFilesForGmail(true);
-  $("openGmailBtn").onclick = openGmailCompose;
-  $("openMailtoBtn").onclick = openMailto;
-  $("downloadCsvBtn").onclick = downloadCsv;
-  $("copyMergedBaselinesBtn").onclick = () => copyTextSafe(buildFullMergedBaselinesTxt(latestSession), "Full baselines.txt");
-  $("toggleRawBtn").onclick = () => rawCsvBox.classList.toggle("hidden");
+  shareMailBtn.onclick = shareViaDefaultMail;
   $("clearHistoryBtn").onclick = () => {
     localStorage.removeItem(STORAGE_KEY);
     renderHistory();
