@@ -71,12 +71,6 @@
       cursor: text;
       font-variant-numeric: tabular-nums;
     }
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-      cursor: pointer;
-      margin: 4px 0;
-    }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     button.start { background: #238636; border-color: #2ea043; color: #fff; }
@@ -138,24 +132,6 @@
     }
 
     .control-group { margin: 10px 0; }
-    .sound-options {
-      display: grid;
-      grid-template-columns: 1.25fr 1fr;
-      gap: 8px;
-      margin-top: 8px;
-      background: #0d1117;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
-      align-items: center;
-    }
-    .vol-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.76rem;
-      color: var(--muted);
-    }
     .phase-banner {
       text-align: center;
       padding: 12px;
@@ -329,19 +305,9 @@
     .small { font-size: 0.78rem; color: var(--muted); }
     label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
     .hidden { display: none; }
-    .sr-only {
-      position: fixed;
-      width: 1px;
-      height: 1px;
-      opacity: 0;
-      pointer-events: none;
-    }
   </style>
 </head>
 <body>
-  <input id="iosHapticSwitch" class="sr-only" type="checkbox" switch />
-  <label id="iosHapticLabel" class="sr-only" for="iosHapticSwitch">Haptic</label>
-
   <h1>
     <span>Morning HRV Logger</span>
     <span id="bleBadge" class="badge">Disconnected</span>
@@ -386,7 +352,7 @@
     </div>
     <canvas id="rrCanvas"></canvas>
 
-    <!-- Protocol & Sequence Cue Selector -->
+    <!-- Protocol Selector -->
     <div class="control-group">
       <label for="protocolSelect">Protocol</label>
       <select id="protocolSelect">
@@ -394,39 +360,6 @@
         <option value="seated">Ultra-Short Seated (2:00 — 1m settle, 1m record)</option>
         <option value="free">Free Record (Manual start / stand marker / stop)</option>
       </select>
-    </div>
-
-    <div class="control-group">
-      <label for="cueModeSelect">End-of-Sequence Alert</label>
-      <div class="inline-row">
-        <select id="cueModeSelect" style="flex: 1;">
-          <option value="both">Sound + Vibration</option>
-          <option value="sound">Sound Only</option>
-          <option value="vibrate">Vibration Only</option>
-          <option value="none">Off (Silent)</option>
-        </select>
-        <button id="testCueBtn" type="button" style="width: auto; min-width: 78px;">Test</button>
-      </div>
-
-      <!-- Sound Style & Volume Boost Controls -->
-      <div id="soundOptionsBox" class="sound-options">
-        <div>
-          <label for="soundStyleSelect" style="margin-bottom:3px;">Tone Style</label>
-          <select id="soundStyleSelect" style="min-height:36px; font-size:0.82rem; padding:5px 8px;">
-            <option value="chime">Bell Chime (Warm &amp; Loud)</option>
-            <option value="sport">Sport Watch Beep (Sharp)</option>
-          </select>
-        </div>
-        <div>
-          <div class="vol-head">
-            <span>Alert Volume</span>
-            <strong id="volumeValLabel" style="color:var(--text);">100%</strong>
-          </div>
-          <input id="volumeSlider" type="range" min="10" max="100" step="5" value="100" />
-        </div>
-      </div>
-
-      <div id="cueNote" class="small" style="margin-top:5px;"></div>
     </div>
 
     <!-- Countdown (Primary) + Chronometer Below (Smaller) -->
@@ -568,11 +501,6 @@
 
   let isRecording = false;
   let protocol = "orthostatic";
-  let cueMode = "both";
-  let soundStyle = "chime";
-  let alertVolume = 100;
-  let testCueCycleIdx = 0;
-
   let graphMetric = "rr";
   let challengeSource = "supine";
   let mailTo = "";
@@ -614,14 +542,6 @@
   const modeRrBtn = $("modeRrBtn");
   const modeHrBtn = $("modeHrBtn");
   const protocolSelect = $("protocolSelect");
-  const cueModeSelect = $("cueModeSelect");
-  const testCueBtn = $("testCueBtn");
-  const soundOptionsBox = $("soundOptionsBox");
-  const soundStyleSelect = $("soundStyleSelect");
-  const volumeSlider = $("volumeSlider");
-  const volumeValLabel = $("volumeValLabel");
-  const cueNote = $("cueNote");
-  const iosHapticLabel = $("iosHapticLabel");
   const phaseBanner = $("phaseBanner");
   const phaseTitle = $("phaseTitle");
   const phaseCountdown = $("phaseCountdown");
@@ -667,8 +587,6 @@
   const canvas = $("rrCanvas");
   const ctx = canvas.getContext("2d");
 
-  const hasWebVibrate = typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
-
   // --- Formatting & Math Helpers ---
   function formatMMSS(sec, roundUp = false) {
     const s = Math.max(0, roundUp ? Math.ceil(sec) : Math.floor(sec));
@@ -705,18 +623,6 @@
   function loadPrefs() {
     try {
       const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || localStorage.getItem("morning_hrv_prefs_v1") || "{}");
-      if (["both", "sound", "vibrate", "none"].includes(saved.cueMode)) {
-        cueMode = saved.cueMode;
-        cueModeSelect.value = cueMode;
-      }
-      if (["chime", "sport"].includes(saved.soundStyle)) {
-        soundStyle = saved.soundStyle;
-        soundStyleSelect.value = soundStyle;
-      }
-      if (typeof saved.alertVolume === "number" && saved.alertVolume >= 10 && saved.alertVolume <= 100) {
-        alertVolume = saved.alertVolume;
-        volumeSlider.value = alertVolume;
-      }
       if (["rr", "hr"].includes(saved.graphMetric)) graphMetric = saved.graphMetric;
       if (saved.challengePrefs) challengePrefs = { ...challengePrefs, ...saved.challengePrefs };
       if (typeof saved.mailTo === "string") mailTo = saved.mailTo;
@@ -724,7 +630,6 @@
       if (typeof saved.baselineUrl === "string" && saved.baselineUrl.trim()) baselineUrl = saved.baselineUrl.trim();
     } catch (_) {}
 
-    volumeValLabel.textContent = `${alertVolume}%`;
     baseRunInput.value = challengePrefs.baseRun;
     baseBikeInput.value = challengePrefs.baseBike;
     baseSwimInput.value = challengePrefs.baseSwim;
@@ -734,16 +639,12 @@
     mailToInput.value = mailTo;
     baselineUrlInput.value = baselineUrl;
 
-    updateCueUI();
     updateGraphToggleUI();
   }
 
   function savePrefs() {
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify({
-        cueMode,
-        soundStyle,
-        alertVolume,
         graphMetric,
         challengePrefs,
         mailTo,
@@ -752,22 +653,7 @@
     } catch (_) {}
   }
 
-  function updateCueUI() {
-    const soundEnabled = cueMode === "sound" || cueMode === "both";
-    soundOptionsBox.classList.toggle("hidden", !soundEnabled);
-
-    if ((cueMode === "vibrate" || cueMode === "both") && !hasWebVibrate) {
-      cueNote.textContent = "iPhone/Bluefy: flip side Silent Switch OFF & raise Media Volume for loudest alerts.";
-    } else if (soundEnabled) {
-      cueNote.textContent = "Distinct tones play for Start, Phase Change, Stand Up, and Finish (tap Test to preview).";
-    } else if (cueMode === "vibrate") {
-      cueNote.textContent = "Vibration cues active at the end of every sequence.";
-    } else {
-      cueNote.textContent = "Visual countdown only (no sound or vibration).";
-    }
-  }
-
-  // --- Loud Harmonic Web Audio Engine + Limiter ---
+  // --- Default Loud "Bip" Audio Engine (Peak-Limited) ---
   function ensureAudioChain() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return false;
@@ -777,12 +663,13 @@
       masterGain = audioCtx.createGain();
       masterLimiter = audioCtx.createDynamicsCompressor();
 
-      masterLimiter.threshold.setValueAtTime(-5, audioCtx.currentTime);
-      masterLimiter.knee.setValueAtTime(10, audioCtx.currentTime);
+      masterLimiter.threshold.setValueAtTime(-4, audioCtx.currentTime);
+      masterLimiter.knee.setValueAtTime(8, audioCtx.currentTime);
       masterLimiter.ratio.setValueAtTime(12, audioCtx.currentTime);
       masterLimiter.attack.setValueAtTime(0.002, audioCtx.currentTime);
-      masterLimiter.release.setValueAtTime(0.12, audioCtx.currentTime);
+      masterLimiter.release.setValueAtTime(0.10, audioCtx.currentTime);
 
+      masterGain.gain.setValueAtTime(1.6, audioCtx.currentTime);
       masterGain.connect(masterLimiter);
       masterLimiter.connect(audioCtx.destination);
     }
@@ -790,9 +677,6 @@
     if (audioCtx.state === "suspended") {
       audioCtx.resume().catch(() => {});
     }
-
-    const normalized = clamp(alertVolume / 100, 0.05, 1);
-    masterGain.gain.setValueAtTime(normalized * 1.6, audioCtx.currentTime);
     return true;
   }
 
@@ -807,111 +691,36 @@
     } catch (_) {}
   }
 
-  function scheduleChimeNote(startTime, freq, durationSec, peak = 0.85) {
-    const partials = [
-      { mult: 1, type: "triangle", amp: peak * 0.72, dur: durationSec },
-      { mult: 2, type: "sine",     amp: peak * 0.34, dur: durationSec * 0.78 },
-      { mult: 3, type: "sine",     amp: peak * 0.14, dur: durationSec * 0.48 }
-    ];
-
-    partials.forEach((p) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = p.type;
-      osc.frequency.setValueAtTime(freq * p.mult, startTime);
-
-      const attackEnd = startTime + 0.008;
-      const decayEnd = startTime + Math.max(0.06, p.dur);
-
-      gain.gain.setValueAtTime(0.0001, startTime);
-      gain.gain.linearRampToValueAtTime(p.amp, attackEnd);
-      gain.gain.exponentialRampToValueAtTime(0.0001, decayEnd);
-
-      osc.connect(gain);
-      gain.connect(masterGain);
-      osc.start(startTime);
-      osc.stop(decayEnd + 0.02);
-    });
-  }
-
-  function scheduleSportPip(startTime, freq, durationSec, peak = 0.9) {
-    const osc1 = audioCtx.createOscillator();
-    const osc2 = audioCtx.createOscillator();
+  function scheduleBip(startTime, freq, durationSec, peak = 0.95) {
+    const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-
-    osc1.type = "triangle";
-    osc1.frequency.setValueAtTime(freq, startTime);
-    osc2.type = "sine";
-    osc2.frequency.setValueAtTime(freq * 1.5, startTime);
-
-    const g2 = audioCtx.createGain();
-    g2.gain.setValueAtTime(0.28, startTime);
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freq, startTime);
 
     const end = startTime + durationSec;
     gain.gain.setValueAtTime(0.0001, startTime);
     gain.gain.linearRampToValueAtTime(peak, startTime + 0.006);
-    gain.gain.setValueAtTime(peak * 0.92, Math.max(startTime + 0.01, end - 0.02));
+    gain.gain.setValueAtTime(peak * 0.94, Math.max(startTime + 0.01, end - 0.018));
     gain.gain.exponentialRampToValueAtTime(0.0001, end);
 
-    osc1.connect(gain);
-    osc2.connect(g2);
-    g2.connect(gain);
+    osc.connect(gain);
     gain.connect(masterGain);
-
-    osc1.start(startTime);
-    osc2.start(startTime);
-    osc1.stop(end + 0.02);
-    osc2.stop(end + 0.02);
+    osc.start(startTime);
+    osc.stop(end + 0.02);
   }
 
-  function playAlertSound(kind) {
+  function playBip(kind) {
     if (!ensureAudioChain()) return;
     const t0 = audioCtx.currentTime + 0.02;
-
-    if (soundStyle === "sport") {
-      const seqs = {
-        start:      [[0.00, 1400, 0.11, 0.85]],
-        transition: [[0.00, 1650, 0.12, 0.90], [0.17, 1650, 0.14, 0.90]],
-        stand:      [[0.00, 1600, 0.14, 0.95], [0.18, 2000, 0.14, 0.98], [0.36, 2400, 0.24, 1.00]],
-        finish:     [[0.00, 1800, 0.11, 0.92], [0.15, 1800, 0.11, 0.92], [0.30, 1800, 0.11, 0.92], [0.46, 2300, 0.42, 1.00]]
-      };
-      (seqs[kind] || seqs.transition).forEach(([off, freq, dur, pk]) =>
-        scheduleSportPip(t0 + off, freq, dur, pk)
-      );
-      return;
-    }
-
-    const chimes = {
-      start:      [[0.00, 587.33, 0.26, 0.78], [0.14, 880.00, 0.36, 0.85]],
-      transition: [[0.00, 783.99, 0.28, 0.88], [0.15, 1174.66, 0.46, 0.92]],
-      stand:      [[0.00, 659.25, 0.24, 0.92], [0.14, 880.00, 0.24, 0.96], [0.28, 1318.51, 0.58, 1.00]],
-      finish:     [[0.00, 523.25, 0.24, 0.85], [0.13, 659.25, 0.24, 0.90], [0.26, 783.99, 0.26, 0.95], [0.40, 1046.50, 0.72, 1.00]]
+    const patterns = {
+      start:      [[0.00, 1450, 0.11, 0.85]],
+      transition: [[0.00, 1850, 0.14, 0.95]],
+      stand:      [[0.00, 2000, 0.15, 1.00], [0.22, 2000, 0.15, 1.00]],
+      finish:     [[0.00, 2000, 0.13, 0.95], [0.19, 2000, 0.13, 0.95], [0.38, 2200, 0.34, 1.00]]
     };
-    (chimes[kind] || chimes.transition).forEach(([off, freq, dur, pk]) =>
-      scheduleChimeNote(t0 + off, freq, dur, pk)
+    (patterns[kind] || patterns.transition).forEach(([off, freq, dur, pk]) =>
+      scheduleBip(t0 + off, freq, dur, pk)
     );
-  }
-
-  function playVibration(pattern) {
-    if (hasWebVibrate) {
-      try { navigator.vibrate(pattern); } catch (_) {}
-      return;
-    }
-    try { iosHapticLabel.click(); } catch (_) {}
-  }
-
-  function triggerCue(kind) {
-    if (cueMode === "none") return;
-    const wantSound = cueMode === "sound" || cueMode === "both";
-    const wantVibe = cueMode === "vibrate" || cueMode === "both";
-    const vibes = {
-      start:      [100],
-      transition: [240],
-      stand:      [240, 100, 240],
-      finish:     [220, 100, 220, 100, 450]
-    };
-    if (wantSound) playAlertSound(kind);
-    if (wantVibe) playVibration(vibes[kind] || vibes.transition);
   }
 
   async function requestWakeLock() {
@@ -1157,6 +966,7 @@
 
   // --- BLE Connection & 0x2A37 Parsing ---
   async function connectBLE(acceptAll = false) {
+    unlockAudio();
     if (!navigator.bluetooth) {
       statusMsg.textContent = "Web Bluetooth not available. Open this GitHub Pages URL inside Bluefy on iPhone (or Chrome/Edge on desktop).";
       return;
@@ -1283,7 +1093,7 @@
     drawLiveGraph();
   }
 
-  // --- Protocol Clock & Sequence-End Cues ---
+  // --- Protocol Clock & Sequence-End Bips ---
   function getPhaseLabel(t) {
     if (protocol === "seated") {
       if (t < 60) return "Discard";
@@ -1328,7 +1138,7 @@
     challengeCard.classList.add("hidden");
     exportCard.classList.add("hidden");
 
-    triggerCue("start");
+    playBip("start");
     updateProtocolClock();
     timerInterval = setInterval(updateProtocolClock, 200);
   }
@@ -1342,7 +1152,7 @@
     if (beats.length > 0) beats[beats.length - 1].stand_marker = 1;
     standBtn.disabled = true;
     lastCueStage = "ortho_peak";
-    triggerCue("stand");
+    playBip("stand");
     updateProtocolClock();
   }
 
@@ -1364,14 +1174,14 @@
       } else if (elapsed < 120) {
         if (lastCueStage !== "seated_rec") {
           lastCueStage = "seated_rec";
-          triggerCue("transition");
+          playBip("transition");
         }
         phaseBanner.classList.add("phase-record");
         phaseTitle.textContent = "2. Recording Seated Window";
         phaseCountdown.textContent = formatMMSS(120 - elapsed, true);
         phaseHint.textContent = "Stay still and breathe naturally until finish.";
       } else {
-        triggerCue("finish");
+        playBip("finish");
         stopProtocol(false);
       }
       return;
@@ -1389,7 +1199,7 @@
       } else if (elapsed < st) {
         if (lastCueStage !== "ortho_supine") {
           lastCueStage = "ortho_supine";
-          triggerCue("transition");
+          playBip("transition");
         }
         phaseBanner.classList.add("phase-record");
         phaseTitle.textContent = "2. Supine Analysis Window";
@@ -1404,7 +1214,7 @@
         }
         if (lastCueStage !== "ortho_peak") {
           lastCueStage = "ortho_peak";
-          triggerCue("stand");
+          playBip("stand");
         }
         phaseBanner.classList.add("phase-stand");
         phaseTitle.textContent = "3. STAND UP SMOOTHLY (Peak)";
@@ -1413,7 +1223,7 @@
       } else if (elapsed < st + 90) {
         if (lastCueStage !== "ortho_transition") {
           lastCueStage = "ortho_transition";
-          triggerCue("transition");
+          playBip("transition");
         }
         phaseBanner.classList.add("phase-stand");
         phaseTitle.textContent = "4. Stabilizing Upright";
@@ -1422,14 +1232,14 @@
       } else if (elapsed < total) {
         if (lastCueStage !== "ortho_stand") {
           lastCueStage = "ortho_stand";
-          triggerCue("transition");
+          playBip("transition");
         }
         phaseBanner.classList.add("phase-record");
         phaseTitle.textContent = "5. Standing Analysis Window";
         phaseCountdown.textContent = formatMMSS(total - elapsed, true);
         phaseHint.textContent = "Hold still until final completion alert.";
       } else {
-        triggerCue("finish");
+        playBip("finish");
         stopProtocol(false);
       }
       return;
@@ -2177,7 +1987,6 @@
     const txtLine = buildBaselineLine(latestSession) + "\n";
     files.push(new File([txtLine], names.txt, { type: "text/plain" }));
 
-    // 1. Try native Share Sheet with both files so Mail attaches .xlsx + .txt
     try {
       if (files.length && navigator.canShare && navigator.canShare({ files })) {
         await navigator.share({ files, title: subject, text: body });
@@ -2193,7 +2002,6 @@
       if (err && err.name === "AbortError") return;
     }
 
-    // 2. Fallback: open Default Mail App directly via mailto: with summary & 1-line baseline
     const to = encodeURIComponent((mailToInput.value || "").trim());
     const su = encodeURIComponent(subject);
     const bd = encodeURIComponent(body);
@@ -2255,44 +2063,6 @@
 
   // Event Wiring
   protocolSelect.onchange = resetIdleBanner;
-
-  cueModeSelect.onchange = () => {
-    cueMode = cueModeSelect.value;
-    savePrefs();
-    updateCueUI();
-  };
-
-  soundStyleSelect.onchange = () => {
-    soundStyle = soundStyleSelect.value;
-    savePrefs();
-    unlockAudio();
-    triggerCue("stand");
-  };
-
-  volumeSlider.oninput = () => {
-    alertVolume = Number(volumeSlider.value) || 100;
-    volumeValLabel.textContent = `${alertVolume}%`;
-    savePrefs();
-  };
-
-  volumeSlider.onchange = () => {
-    unlockAudio();
-    triggerCue("transition");
-  };
-
-  testCueBtn.onclick = () => {
-    unlockAudio();
-    const previewOrder = [
-      { key: "transition", label: "Phase Transition" },
-      { key: "stand",      label: "Stand Up" },
-      { key: "finish",     label: "Finish" }
-    ];
-    const item = previewOrder[testCueCycleIdx % previewOrder.length];
-    testCueCycleIdx++;
-    triggerCue(item.key);
-    cueNote.textContent = `Played "${item.label}" cue (${soundStyle === "chime" ? "Bell Chime" : "Sport Beep"} at ${alertVolume}%). Tap Test again for next cue.`;
-  };
-
   modeRrBtn.onclick = () => { graphMetric = "rr"; savePrefs(); updateGraphToggleUI(); };
   modeHrBtn.onclick = () => { graphMetric = "hr"; savePrefs(); updateGraphToggleUI(); };
 
