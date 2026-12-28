@@ -48,7 +48,7 @@
     .row { display: flex; gap: 8px; flex-wrap: wrap; }
     .row > * { flex: 1; min-width: 120px; }
     .inline-row { display: flex; gap: 8px; align-items: stretch; }
-    button, select, input[type="number"], input[type="text"], input[type="email"] {
+    button, select, input[type="number"], input[type="text"], input[type="email"], input[type="password"] {
       width: 100%;
       min-height: 46px;
       border-radius: 10px;
@@ -60,7 +60,7 @@
       padding: 9px 12px;
       cursor: pointer;
     }
-    input[type="number"], input[type="text"], input[type="email"] {
+    input[type="number"], input[type="text"], input[type="email"], input[type="password"] {
       background: #0d1117;
       min-height: 38px;
       padding: 6px 10px;
@@ -75,6 +75,16 @@
     button.danger { background: #da3633; border-color: #f85149; color: #fff; }
     button.amber { background: #9e6a03; border-color: var(--amber); color: #fff; }
     .sub-btn { min-height: 38px; font-size: 0.84rem; font-weight: 500; margin-top: 8px; }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .check-row input { width: 18px; height: 18px; margin: 0; accent-color: var(--green); }
     .live-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -212,10 +222,9 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
       padding-top: 11px;
-      background: transparent;
     }
 
-    /* Challenge Models & Export Panels */
+    /* Challenge Models & Sync Panels */
     .sub-panel {
       background: #0d1117;
       border: 1px solid var(--border);
@@ -386,19 +395,31 @@
     </div>
   </div>
 
-  <!-- GitHub Baselines Sync Card -->
+  <!-- Google Drive Sync Card -->
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-      <strong>GitHub Baseline File (<code>baselines.txt</code>)</strong>
-      <span id="ghBaselineBadge" class="badge">Checking...</span>
+      <strong>Google Drive Sync (<code>Morning HRV</code>)</strong>
+      <span id="driveBadge" class="badge">Not configured</span>
     </div>
-    <label for="baselineUrlInput">File Path or Raw GitHub URL</label>
-    <div class="inline-row">
-      <input id="baselineUrlInput" type="text" value="./baselines.txt" placeholder="./baselines.txt" style="flex:1;" />
-      <button id="reloadBaselinesBtn" type="button" style="width:auto; min-height:38px; padding:6px 12px; font-size:0.84rem;">Reload</button>
+    <label for="driveScriptUrlInput">Apps Script Web App URL (ends with <code>/exec</code>)</label>
+    <input id="driveScriptUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
+
+    <div class="inline-row" style="margin-top:8px;">
+      <div style="flex:1;">
+        <label for="driveTokenInput">Secret Token</label>
+        <input id="driveTokenInput" type="password" placeholder="Your secret passphrase" />
+      </div>
+      <div style="display:flex; align-items:flex-end;">
+        <button id="syncDriveBtn" type="button" style="width:auto; min-height:38px; padding:6px 12px; font-size:0.84rem;">Sync Baselines</button>
+      </div>
     </div>
-    <div id="ghBaselineStatus" class="small" style="margin-top:6px;">
-      Upload a <code>baselines.txt</code> file to your repo root (one daily line per day) and the app loads it automatically.
+
+    <label class="check-row">
+      <input id="autoSaveDriveChk" type="checkbox" checked />
+      <span>Auto-save daily <code>.csv</code> &amp; update <code>baselines.csv</code> right after test</span>
+    </label>
+    <div id="driveStatus" class="small" style="margin-top:6px;">
+      Paste your Apps Script URL and Secret Token once to save directly into your private Google Drive folder.
     </div>
   </div>
 
@@ -445,8 +466,8 @@
 
       <label for="baselineModeSelect">Baseline Source for Models 2 &amp; 3</label>
       <select id="baselineModeSelect" style="min-height:38px; font-size:0.84rem; padding:6px 10px;">
-        <option value="auto">Auto (GitHub baselines.txt + Local if &ge;3, else Test)</option>
-        <option value="github">GitHub baselines.txt Only (fallback to Test if &lt;3)</option>
+        <option value="auto">Auto (Google Drive + Local if &ge;3, else Test)</option>
+        <option value="drive">Google Drive baselines.csv Only (fallback to Test if &lt;3)</option>
         <option value="manual">Manual Test Baseline (override)</option>
       </select>
 
@@ -467,19 +488,22 @@
     <div id="challengeModelsOut"></div>
   </div>
 
-  <!-- Share Card (Direct Default Email Launch) -->
+  <!-- Save to Google Drive & Share via Email Card -->
   <div id="exportCard" class="card hidden">
-    <strong>Share Session</strong>
+    <strong>Save &amp; Share Session</strong>
 
     <div class="sub-panel">
-      <label for="baselineLineBox">Daily 1-Line Entry (included in email for GitHub <code>baselines.txt</code>)</label>
+      <label for="baselineLineBox">Daily Baseline Entry (auto-appended to <code>baselines.csv</code>)</label>
       <input id="baselineLineBox" class="mono-input" type="text" readonly />
 
       <label for="mailToInput" style="margin-top:10px;">Recipient Email (saved locally)</label>
       <input id="mailToInput" type="email" placeholder="your.email@gmail.com" />
     </div>
 
-    <button id="shareMailBtn" class="primary" type="button">Share via Email</button>
+    <div class="row">
+      <button id="saveDriveNowBtn" class="start" type="button">Save to Google Drive</button>
+      <button id="shareMailBtn" class="primary" type="button">Share via Email</button>
+    </div>
     <div id="exportStatus" class="small" style="margin-top:8px;"></div>
   </div>
 
@@ -497,7 +521,7 @@
   const HR_SERVICE_UUID = 0x180D;
   const HR_MEASUREMENT_UUID = 0x2A37;
   const STORAGE_KEY = "morning_hrv_sessions_v2";
-  const PREFS_KEY = "morning_hrv_prefs_v2";
+  const PREFS_KEY = "morning_hrv_prefs_v3";
   const GRAPH_WINDOW_SEC = 60;
 
   // Full-Spectrum Lab Orthostatic timings (Bourdillon et al., 2017; Schmitt & Millet)
@@ -520,8 +544,10 @@
   let graphMetric = "rr";
   let challengeSource = "supine";
   let mailTo = "";
-  let baselineUrl = "./baselines.txt";
-  let githubBaselines = [];
+  let driveScriptUrl = "";
+  let driveToken = "";
+  let autoSaveDrive = true;
+  let driveBaselines = []; // Parsed rows from Google Drive baselines.csv
 
   let challengePrefs = {
     baseRun: 10,
@@ -567,10 +593,12 @@
   const standBtn = $("standBtn");
   const stopBtn = $("stopBtn");
 
-  const ghBaselineBadge = $("ghBaselineBadge");
-  const baselineUrlInput = $("baselineUrlInput");
-  const reloadBaselinesBtn = $("reloadBaselinesBtn");
-  const ghBaselineStatus = $("ghBaselineStatus");
+  const driveBadge = $("driveBadge");
+  const driveScriptUrlInput = $("driveScriptUrlInput");
+  const driveTokenInput = $("driveTokenInput");
+  const syncDriveBtn = $("syncDriveBtn");
+  const autoSaveDriveChk = $("autoSaveDriveChk");
+  const driveStatus = $("driveStatus");
 
   const resultsCard = $("resultsCard");
   const sessionDateLabel = $("sessionDateLabel");
@@ -596,6 +624,7 @@
   const exportCard = $("exportCard");
   const baselineLineBox = $("baselineLineBox");
   const mailToInput = $("mailToInput");
+  const saveDriveNowBtn = $("saveDriveNowBtn");
   const shareMailBtn = $("shareMailBtn");
   const exportStatus = $("exportStatus");
   const historyList = $("historyList");
@@ -634,12 +663,20 @@
   // --- Preferences ---
   function loadPrefs() {
     try {
-      const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || localStorage.getItem("morning_hrv_prefs_v1") || "{}");
+      const saved = JSON.parse(
+        localStorage.getItem(PREFS_KEY) ||
+        localStorage.getItem("morning_hrv_prefs_v2") ||
+        "{}"
+      );
       if (["rr", "hr"].includes(saved.graphMetric)) graphMetric = saved.graphMetric;
-      if (saved.challengePrefs) challengePrefs = { ...challengePrefs, ...saved.challengePrefs };
+      if (saved.challengePrefs) {
+        const mode = saved.challengePrefs.baselineMode === "github" ? "drive" : saved.challengePrefs.baselineMode;
+        challengePrefs = { ...challengePrefs, ...saved.challengePrefs, baselineMode: mode || "auto" };
+      }
       if (typeof saved.mailTo === "string") mailTo = saved.mailTo;
-      else if (typeof saved.gmailTo === "string") mailTo = saved.gmailTo;
-      if (typeof saved.baselineUrl === "string" && saved.baselineUrl.trim()) baselineUrl = saved.baselineUrl.trim();
+      if (typeof saved.driveScriptUrl === "string") driveScriptUrl = saved.driveScriptUrl.trim();
+      if (typeof saved.driveToken === "string") driveToken = saved.driveToken;
+      if (typeof saved.autoSaveDrive === "boolean") autoSaveDrive = saved.autoSaveDrive;
     } catch (_) {}
 
     baseRunInput.value = challengePrefs.baseRun;
@@ -649,7 +686,9 @@
     manualMuInput.value = challengePrefs.manualMu;
     manualSdInput.value = challengePrefs.manualSd;
     mailToInput.value = mailTo;
-    baselineUrlInput.value = baselineUrl;
+    driveScriptUrlInput.value = driveScriptUrl;
+    driveTokenInput.value = driveToken;
+    autoSaveDriveChk.checked = autoSaveDrive;
 
     updateGraphToggleUI();
   }
@@ -660,7 +699,9 @@
         graphMetric,
         challengePrefs,
         mailTo,
-        baselineUrl
+        driveScriptUrl,
+        driveToken,
+        autoSaveDrive
       }));
     } catch (_) {}
   }
@@ -748,7 +789,7 @@
     }
   }
 
-  // --- GitHub baselines.txt Loader & Parser ---
+  // --- Google Drive Apps Script Sync (GET baselines.csv & POST daily CSV + self-updating baseline) ---
   function parseNumField(str) {
     if (str === undefined || str === null) return null;
     const t = String(str).trim();
@@ -757,8 +798,8 @@
     return Number.isFinite(n) ? n : null;
   }
 
-  function parseBaselinesTxt(text) {
-    const lines = text.split(/\r?\n/);
+  function parseBaselinesCsv(text) {
+    const lines = String(text || "").split(/\r?\n/);
     const records = [];
     for (const raw of lines) {
       const line = raw.trim();
@@ -769,7 +810,7 @@
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
 
       records.push({
-        source: "github",
+        source: "drive",
         date,
         protocol: (parts[1] || "orthostatic").trim().toLowerCase(),
         supine_ln: parseNumField(parts[2]),
@@ -786,34 +827,103 @@
     return records;
   }
 
-  async function fetchGitHubBaselines() {
-    const url = (baselineUrlInput.value || "./baselines.txt").trim();
-    baselineUrl = url;
+  async function fetchDriveBaselines() {
+    driveScriptUrl = (driveScriptUrlInput.value || "").trim();
+    driveToken = (driveTokenInput.value || "").trim();
     savePrefs();
 
-    ghBaselineBadge.textContent = "Loading...";
-    ghBaselineBadge.className = "badge";
-    try {
-      const bust = `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
-      const resp = await fetch(bust, { cache: "no-store" });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const txt = await resp.text();
-      githubBaselines = parseBaselinesTxt(txt);
+    if (!driveScriptUrl || !driveToken) {
+      driveBaselines = [];
+      driveBadge.textContent = "Not configured";
+      driveBadge.className = "badge";
+      driveStatus.textContent = "Enter your Google Apps Script URL and Secret Token to sync with your Morning HRV folder.";
+      return;
+    }
 
-      const validCount = githubBaselines.filter((r) => r.art_pct === null || r.art_pct <= 5).length;
-      ghBaselineBadge.textContent = `${githubBaselines.length} days loaded`;
-      ghBaselineBadge.className = githubBaselines.length >= 3 ? "badge ok" : "badge warn";
-      ghBaselineStatus.textContent = githubBaselines.length
-        ? `Loaded ${githubBaselines.length} day(s) from ${url} (${validCount} clean ≤5% artifacts).`
-        : `Connected to ${url}, but no daily lines found yet. Paste lines below the header to populate.`;
+    driveBadge.textContent = "Syncing...";
+    driveBadge.className = "badge";
+    try {
+      const sep = driveScriptUrl.includes("?") ? "&" : "?";
+      const url = `${driveScriptUrl}${sep}token=${encodeURIComponent(driveToken)}&t=${Date.now()}`;
+      const resp = await fetch(url, { method: "GET", cache: "no-store", redirect: "follow" });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      if (!data.ok) throw new Error(data.error || "Apps Script returned error");
+
+      driveBaselines = parseBaselinesCsv(data.baselinesCsv || "");
+      const validCount = driveBaselines.filter((r) => r.art_pct === null || r.art_pct <= 5).length;
+
+      driveBadge.textContent = `${driveBaselines.length} days synced`;
+      driveBadge.className = "badge ok";
+      driveStatus.textContent = `Connected to Drive folder "${data.folderName || "Morning HRV"}" — ${driveBaselines.length} day(s) in baselines.csv (${validCount} clean ≤5% artifacts).`;
     } catch (err) {
-      githubBaselines = [];
-      ghBaselineBadge.textContent = "Not found";
-      ghBaselineBadge.className = "badge warn";
-      ghBaselineStatus.textContent = `Could not load ${url} (${err.message}). Upload baselines.txt to your repo root when ready; local history & Test values remain active.`;
+      driveBaselines = [];
+      driveBadge.textContent = "Sync error";
+      driveBadge.className = "badge warn";
+      driveStatus.textContent = `Drive sync failed: ${err.message}. Check Web App URL, Secret Token, and "Who has access: Anyone".`;
     }
 
     if (latestSession) renderChallengeModels(latestSession);
+  }
+
+  async function saveSessionToGoogleDrive(session, isAuto = false) {
+    if (!session) return;
+    driveScriptUrl = (driveScriptUrlInput.value || "").trim();
+    driveToken = (driveTokenInput.value || "").trim();
+    savePrefs();
+
+    if (!driveScriptUrl || !driveToken) {
+      if (!isAuto) {
+        exportStatus.textContent = "Configure your Apps Script URL and Secret Token in the Google Drive Sync card first.";
+      }
+      return;
+    }
+
+    const day = localDateStr(session.dateIso);
+    const csvFilename = `${day}_morning_${session.protocol}_rr.csv`;
+    const baselineLine = buildBaselineLine(session);
+
+    saveDriveNowBtn.disabled = true;
+    saveDriveNowBtn.textContent = "Saving to Drive...";
+    exportStatus.textContent = isAuto
+      ? "Auto-saving daily CSV & updating baselines.csv in Google Drive..."
+      : "Uploading daily CSV & updating baselines.csv in Google Drive...";
+
+    try {
+      // text/plain avoids CORS preflight OPTIONS (which Apps Script does not support)
+      const resp = await fetch(driveScriptUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          token: driveToken,
+          date: day,
+          csvFilename,
+          csvContent: session.csv || "",
+          baselineLine
+        }),
+        redirect: "follow"
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      if (!data.ok) throw new Error(data.error || "Drive write error");
+
+      // Refresh local baseline cache directly from the updated baselines.csv
+      if (data.baselinesCsv) {
+        driveBaselines = parseBaselinesCsv(data.baselinesCsv);
+        driveBadge.textContent = `${driveBaselines.length} days synced`;
+        driveBadge.className = "badge ok";
+        driveStatus.textContent = `Updated "${data.folderName || "Morning HRV"}" — ${data.baselineCount} day(s) in baselines.csv.`;
+      }
+
+      const fileMsg = data.savedCsv ? `${data.savedCsv} saved` : "CSV archived";
+      exportStatus.textContent = `Saved to Google Drive (${fileMsg} + baselines.csv updated, ${data.baselineCount} days total).`;
+      renderChallengeModels(session);
+    } catch (err) {
+      exportStatus.textContent = `Google Drive save failed: ${err.message}. Your session is safely cached locally — tap "Save to Google Drive" to retry.`;
+    } finally {
+      saveDriveNowBtn.disabled = false;
+      saveDriveNowBtn.textContent = "Save to Google Drive";
+    }
   }
 
   function buildBaselineLine(session) {
@@ -1123,7 +1233,6 @@
       if (t <= st + LAB_STAND_SETTLE_S + LAB_STAND_ANALYZE_S) return "Stand";
       return "Discard";
     }
-    // Free Record (1m supine settle, 1m standing settle after marker)
     if (standRrSec === null) return t < 60 ? "Discard" : "Supine";
     if (t < standRrSec + 30) return "Peak";
     if (t < standRrSec + 60) return "Transition";
@@ -1288,8 +1397,8 @@
 
     beats.forEach((b) => { b.phase = getPhaseLabel(b.rr_time_s); });
 
-    const summary = analyzeBeats(beats, protocol, standRrSec);
-    const csv = buildCsv(beats);
+    const { summary, cleaned } = analyzeBeats(beats, protocol, standRrSec);
+    const csv = buildEnrichedCsv(cleaned);
     const dateIso = new Date().toISOString();
 
     latestSession = {
@@ -1305,6 +1414,10 @@
     saveSessionToHistory(latestSession);
     renderResults(latestSession);
     renderHistory();
+
+    if (autoSaveDrive && driveScriptUrl && driveToken) {
+      saveSessionToGoogleDrive(latestSession, true);
+    }
   }
 
   // --- Lab-Grade Signal Processing: PCHIP Cubic Spline + Welch Spectral PSD ---
@@ -1314,7 +1427,6 @@
     return s.length % 2 !== 0 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
   }
 
-  // Monotone Cubic Hermite Interpolator (PCHIP — smooth C1 without overshoot)
   function createPchipInterpolator(xs, ys) {
     const m = xs.length;
     if (m === 0) return () => 0;
@@ -1402,7 +1514,6 @@
     }));
   }
 
-  // In-place Radix-2 Cooley-Tukey FFT
   function fftRadix2(re, im) {
     const n = re.length;
     for (let i = 1, j = 0; i < n; i++) {
@@ -1456,16 +1567,14 @@
     return out;
   }
 
-  // Full-Spectrum Welch PSD (4 Hz cubic resample, 128 s Hann segments, 50% overlap)
   function computeSpectralMetrics(winBeats) {
     if (winBeats.length < 20) return null;
     const t0 = winBeats[0].rr_time_s;
     const t1 = winBeats[winBeats.length - 1].rr_time_s;
     const durSec = t1 - t0;
-    // Frequency-domain LF/HF requires at least 2 minutes (Full-Spectrum Lab uses 4 min)
     if (durSec < 115) return null;
 
-    const fs = 4; // 4 Hz Task Force / Kubios standard
+    const fs = 4;
     const dt = 1 / fs;
     const nSamples = Math.floor(durSec * fs) + 1;
     const xs = winBeats.map((b) => b.rr_time_s);
@@ -1477,7 +1586,7 @@
       resampled[i] = interp(t0 + i * dt);
     }
 
-    const M = 512; // 128 s FFT window at 4 Hz -> df = 0.0078125 Hz
+    const M = 512;
     const halfBins = (M >> 1) + 1;
     const psd = new Array(halfBins).fill(0);
 
@@ -1603,17 +1712,17 @@
   }
 
   function analyzeBeats(rawBeats, proto, standSec) {
-    const clean = filterAndInterpolate(rawBeats, 0.20);
+    const cleaned = filterAndInterpolate(rawBeats, 0.20);
 
     if (proto === "seated") {
-      const seated = calcWindowMetrics(clean.filter((b) => b.phase === "Seated"));
-      return { proto, seated };
+      const seated = calcWindowMetrics(cleaned.filter((b) => b.phase === "Seated"));
+      return { summary: { proto, seated }, cleaned };
     }
 
-    const supine = calcWindowMetrics(clean.filter((b) => b.phase === "Supine"));
-    const stand = calcWindowMetrics(clean.filter((b) => b.phase === "Stand"));
+    const supine = calcWindowMetrics(cleaned.filter((b) => b.phase === "Supine"));
+    const stand = calcWindowMetrics(cleaned.filter((b) => b.phase === "Stand"));
 
-    const peakBeats = clean.filter((b) => b.phase === "Peak");
+    const peakBeats = cleaned.filter((b) => b.phase === "Peak");
     let hrPeak = null;
     if (peakBeats.length >= 3) {
       let maxHr = 0;
@@ -1626,17 +1735,20 @@
     }
 
     return {
-      proto,
-      standSec,
-      supine,
-      stand,
-      hrPeak,
-      deltaHr: supine && stand ? stand.hr - supine.hr : null,
-      deltaLnRmssd: supine && stand ? stand.lnRmssd - supine.lnRmssd : null
+      summary: {
+        proto,
+        standSec,
+        supine,
+        stand,
+        hrPeak,
+        deltaHr: supine && stand ? stand.hr - supine.hr : null,
+        deltaLnRmssd: supine && stand ? stand.lnRmssd - supine.lnRmssd : null
+      },
+      cleaned
     };
   }
 
-  // --- Merged Baseline Calculation (GitHub baselines.txt + Local History) ---
+  // --- Merged Baseline Calculation (Google Drive baselines.csv + Local History) ---
   function getPersonalBaseline(currentSession, sourceKey) {
     const currentDay = localDateStr(currentSession.dateIso);
     const refMs = new Date(`${currentDay}T12:00:00`).getTime();
@@ -1644,16 +1756,16 @@
     const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
 
     const fieldMap = { supine: "supine_ln", stand: "stand_ln", seated: "seated_ln" };
-    const ghField = fieldMap[sourceKey];
+    const driveField = fieldMap[sourceKey];
 
     const byDate = new Map();
 
-    for (const r of githubBaselines) {
+    for (const r of driveBaselines) {
       if (r.date === currentDay) continue;
       if (r.art_pct !== null && r.art_pct > 5) continue;
-      const v = r[ghField];
+      const v = r[driveField];
       if (typeof v === "number" && !Number.isNaN(v)) {
-        byDate.set(r.date, { val: v, fromGh: true });
+        byDate.set(r.date, { val: v, fromDrive: true });
       }
     }
 
@@ -1666,21 +1778,21 @@
         const m = sess.summary?.[sourceKey];
         if (!m || (m.artPct !== undefined && m.artPct > 5)) continue;
         if (typeof m.lnRmssd === "number" && !Number.isNaN(m.lnRmssd)) {
-          byDate.set(d, { val: m.lnRmssd, fromGh: false });
+          byDate.set(d, { val: m.lnRmssd, fromDrive: false });
         }
       }
     }
 
     const vals30 = [];
     const vals7 = [];
-    let ghUsed = 0;
+    let driveUsed = 0;
 
     for (const [d, item] of byDate.entries()) {
       const tMs = new Date(`${d}T12:00:00`).getTime();
       const diff = refMs - tMs;
       if (diff <= 0 || diff > thirtyDaysMs) continue;
       vals30.push(item.val);
-      if (item.fromGh) ghUsed++;
+      if (item.fromDrive) driveUsed++;
       if (diff <= sevenDaysMs) vals7.push(item.val);
     }
 
@@ -1697,13 +1809,13 @@
     }
 
     if (vals30.length < 3) {
-      return { available: false, n: vals30.length, ghUsed, mu: null, sd: null, roll7Mean, roll7Cv };
+      return { available: false, n: vals30.length, driveUsed, mu: null, sd: null, roll7Mean, roll7Cv };
     }
     const mu = vals30.reduce((a, b) => a + b, 0) / vals30.length;
     const variance = vals30.reduce((acc, v) => acc + (v - mu) ** 2, 0) / (vals30.length - 1);
     const sd = Math.max(Math.sqrt(variance), 0.05);
 
-    return { available: true, n: vals30.length, ghUsed, mu, sd, roll7Mean, roll7Cv };
+    return { available: true, n: vals30.length, driveUsed, mu, sd, roll7Mean, roll7Cv };
   }
 
   function computeAllChallengeModels(session) {
@@ -1807,7 +1919,7 @@
       swcHi: mu + 0.5 * sd,
       usePersonal,
       histN: histBase.n,
-      ghUsed: histBase.ghUsed,
+      driveUsed: histBase.driveUsed,
       roll7Mean: histBase.roll7Mean,
       roll7Cv: histBase.roll7Cv,
       rawZ, zClamped, mult,
@@ -1843,7 +1955,7 @@
       : "";
 
     if (res.usePersonal) {
-      const origin = res.ghUsed > 0 ? `GitHub (${res.ghUsed}) + Local` : "Local history";
+      const origin = res.driveUsed > 0 ? `Google Drive (${res.driveUsed}) + Local` : "Local history";
       baselineStatusNote.textContent = `Active: 30-day ${res.sourceKey} baseline [${origin}, n=${res.histN}] · μ=${fmt(res.mu, 2)}, SD=${fmt(res.sd, 2)} · SWC [${fmt(res.swcLo, 2)}–${fmt(res.swcHi, 2)}]${rollTxt}.`;
     } else {
       baselineStatusNote.textContent = `Active: Test baseline (μ=${fmt(res.mu, 2)}, SD=${fmt(res.sd, 2)}, SWC [${fmt(res.swcLo, 2)}–${fmt(res.swcHi, 2)}]) · ${res.histN}/3 prior clean ${res.sourceKey} days available${rollTxt}.`;
@@ -1903,13 +2015,13 @@
     `;
   }
 
-  // --- CSV & Email Builder ---
-  function buildCsv(rawBeats) {
-    const header = "beat_index,timestamp_iso,wall_s,rr_time_s,rr_ms,hr_bpm,phase,stand_marker";
-    const lines = rawBeats.map((b) =>
-      `${b.idx},${b.iso},${b.wall_s},${b.rr_time_s},${b.rr_ms},${b.hr_bpm},${b.phase},${b.stand_marker}`
+  // --- Enriched CSV & Email Builder ---
+  function buildEnrichedCsv(cleanedBeats) {
+    const header = "beat_index,timestamp_iso,wall_s,rr_time_s,rr_ms,rr_clean_ms,is_artifact,hr_bpm,phase,stand_marker";
+    const lines = cleanedBeats.map((b) =>
+      `${b.idx},${b.iso},${b.wall_s},${b.rr_time_s},${b.rr_ms},${Number(b.rr_clean).toFixed(2)},${b.is_artifact ? 1 : 0},${b.hr_bpm},${b.phase},${b.stand_marker}`
     );
-    return [header, ...lines].join("\n");
+    return [header, ...lines].join("\n") + "\n";
   }
 
   function buildEmailSummary(session) {
@@ -1950,7 +2062,7 @@
     }
 
     lines.push(``);
-    lines.push(`1-Line Entry for GitHub baselines.txt:`);
+    lines.push(`Daily Baseline Entry (baselines.csv):`);
     lines.push(baseLine);
 
     return { subject, body: lines.join("\r\n") };
@@ -2056,18 +2168,15 @@
     renderChallengeModels(session);
   }
 
-  // --- Direct Default Mail App Launch (No Share Sheet Picker) ---
+  // --- Direct Default Email App Launch ---
   function shareViaEmail() {
     if (!latestSession) return;
     const { subject, body } = buildEmailSummary(latestSession);
     const to = encodeURIComponent((mailToInput.value || "").trim());
     const su = encodeURIComponent(subject);
     const bd = encodeURIComponent(body);
-    const mailtoUrl = `mailto:${to}?subject=${su}&body=${bd}`;
-
-    // Directly triggers iPhone/OS default mail app without opening the Share Sheet
-    window.location.href = mailtoUrl;
-    exportStatus.textContent = "Opening default email app with full HRV, spectral, model results, and 1-line baseline...";
+    window.location.href = `mailto:${to}?subject=${su}&body=${bd}`;
+    exportStatus.textContent = "Opening default email app with full HRV, spectral, model results, and baseline line...";
   }
 
   // --- Local Storage History ---
@@ -2139,7 +2248,13 @@
     savePrefs();
   });
 
-  reloadBaselinesBtn.onclick = fetchGitHubBaselines;
+  autoSaveDriveChk.onchange = () => {
+    autoSaveDrive = autoSaveDriveChk.checked;
+    savePrefs();
+  };
+
+  syncDriveBtn.onclick = fetchDriveBaselines;
+  saveDriveNowBtn.onclick = () => latestSession && saveSessionToGoogleDrive(latestSession, false);
   window.addEventListener("resize", drawLiveGraph);
 
   connectBtn.onclick = () => connectBLE(false);
@@ -2159,7 +2274,7 @@
   resetIdleBanner();
   renderHistory();
   drawLiveGraph();
-  fetchGitHubBaselines();
+  if (driveScriptUrl && driveToken) fetchDriveBaselines();
 })();
 </script>
 </body>
