@@ -1,4 +1,4 @@
 # Morning HRV Drive Endpoints
 # Format: Full Name = "https://script.google.com/macros/s/.../exec"
 
-Thibaut LEGOY = "https://script.google.com/macros/s/YOUR_SCRIPT_ID_1/exec"
+Thibaut LEGOY = "https://script.google.com/macros/s/AKfycbwfEnzAPSNo8g1oMkZVYIBr_atLADJ5w8k2IXny4fZGzLRzuwSgruoRnrc1IcoogpD6XQ/exec"
