@@ -395,19 +395,20 @@
     </div>
   </div>
 
-  <!-- Google Drive Sync Card -->
+  <!-- Google Drive Sync Card (Name + Passphrase Only via users.txt) -->
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
       <strong>Google Drive Sync (<code>Morning HRV</code>)</strong>
-      <span id="driveBadge" class="badge">Not configured</span>
+      <span id="driveBadge" class="badge">Sign in to sync</span>
     </div>
-    <label for="driveScriptUrlInput">Apps Script Web App URL (ends with <code>/exec</code>)</label>
-    <input id="driveScriptUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
+
+    <label for="driveNameInput">Name</label>
+    <input id="driveNameInput" type="text" autocomplete="name" placeholder="Thibaut LEGOY" />
 
     <div class="inline-row" style="margin-top:8px;">
       <div style="flex:1;">
-        <label for="driveTokenInput">Secret Token</label>
-        <input id="driveTokenInput" type="password" placeholder="Your secret passphrase" />
+        <label for="driveTokenInput">Secret Passphrase</label>
+        <input id="driveTokenInput" type="password" autocomplete="current-password" placeholder="Your secret passphrase" />
       </div>
       <div style="display:flex; align-items:flex-end;">
         <button id="syncDriveBtn" type="button" style="width:auto; min-height:38px; padding:6px 12px; font-size:0.84rem;">Sync Baselines</button>
@@ -419,7 +420,7 @@
       <span>Auto-save daily <code>.csv</code> &amp; update <code>baselines.csv</code> right after test</span>
     </label>
     <div id="driveStatus" class="small" style="margin-top:6px;">
-      Paste your Apps Script URL and Secret Token once to save directly into your private Google Drive folder.
+      Enter your name and secret passphrase to connect to your private Google Drive folder.
     </div>
   </div>
 
@@ -518,6 +519,7 @@
 
 <script>
 (() => {
+  const USERS_FILE_URL = "./users.txt";
   const HR_SERVICE_UUID = 0x180D;
   const HR_MEASUREMENT_UUID = 0x2A37;
   const STORAGE_KEY = "morning_hrv_sessions_v2";
@@ -539,15 +541,19 @@
   let masterLimiter = null;
   let wakeLock = null;
 
+  let userEndpoints = {};
+  let usersLoaded = false;
+  let usersLoadError = null;
+
   let isRecording = false;
   let protocol = "orthostatic";
   let graphMetric = "rr";
   let challengeSource = "supine";
   let mailTo = "";
-  let driveScriptUrl = "";
+  let driveUserName = "";
   let driveToken = "";
   let autoSaveDrive = true;
-  let driveBaselines = []; // Parsed rows from Google Drive baselines.csv
+  let driveBaselines = [];
 
   let challengePrefs = {
     baseRun: 10,
@@ -594,7 +600,7 @@
   const stopBtn = $("stopBtn");
 
   const driveBadge = $("driveBadge");
-  const driveScriptUrlInput = $("driveScriptUrlInput");
+  const driveNameInput = $("driveNameInput");
   const driveTokenInput = $("driveTokenInput");
   const syncDriveBtn = $("syncDriveBtn");
   const autoSaveDriveChk = $("autoSaveDriveChk");
@@ -632,7 +638,55 @@
   const canvas = $("rrCanvas");
   const ctx = canvas.getContext("2d");
 
-  // --- Formatting & Math Helpers ---
+  // --- Formatting & User Endpoint Resolution (users.txt) ---
+  function normalizeName(str) {
+    return String(str || "").trim().toLowerCase().replace(/\s+/g, " ");
+  }
+
+  function parseUsersTxt(text) {
+    const map = {};
+    String(text || "").split(/\r?\n/).forEach((rawLine) => {
+      const line = rawLine.trim();
+      if (!line || line.startsWith("#")) return;
+      const eqIdx = line.indexOf("=");
+      if (eqIdx === -1) return;
+
+      const nameKey = normalizeName(line.slice(0, eqIdx));
+      const urlVal = line.slice(eqIdx + 1).trim().replace(/^["']|["']$/g, "").trim();
+      if (nameKey && /^https?:\/\//i.test(urlVal)) {
+        map[nameKey] = urlVal;
+      }
+    });
+    return map;
+  }
+
+  async function loadUserEndpoints(force = false) {
+    if (usersLoaded && !force) return true;
+    try {
+      const resp = await fetch(`${USERS_FILE_URL}?t=${Date.now()}`, { cache: "no-store" });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      userEndpoints = parseUsersTxt(await resp.text());
+      usersLoaded = true;
+      usersLoadError = null;
+      return true;
+    } catch (err) {
+      usersLoadError = `Could not load ${USERS_FILE_URL} (${err.message}). Make sure users.txt is in your repo root.`;
+      return false;
+    }
+  }
+
+  function resolveDriveUrl(name) {
+    const key = normalizeName(name);
+    if (!key) return { ok: false, error: "Enter your name and secret passphrase." };
+    if (!usersLoaded && usersLoadError) return { ok: false, error: usersLoadError };
+    const url = userEndpoints[key];
+    if (!url) return { ok: false, error: `No Drive endpoint found in users.txt for "${String(name).trim()}".` };
+    if (url.includes("YOUR_SCRIPT_ID")) {
+      return { ok: false, error: "Replace the placeholder URL in users.txt with your Apps Script /exec URL." };
+    }
+    return { ok: true, url };
+  }
+
   function formatMMSS(sec, roundUp = false) {
     const s = Math.max(0, roundUp ? Math.ceil(sec) : Math.floor(sec));
     const m = Math.floor(s / 60);
@@ -674,7 +728,7 @@
         challengePrefs = { ...challengePrefs, ...saved.challengePrefs, baselineMode: mode || "auto" };
       }
       if (typeof saved.mailTo === "string") mailTo = saved.mailTo;
-      if (typeof saved.driveScriptUrl === "string") driveScriptUrl = saved.driveScriptUrl.trim();
+      if (typeof saved.driveUserName === "string") driveUserName = saved.driveUserName.trim();
       if (typeof saved.driveToken === "string") driveToken = saved.driveToken;
       if (typeof saved.autoSaveDrive === "boolean") autoSaveDrive = saved.autoSaveDrive;
     } catch (_) {}
@@ -686,7 +740,7 @@
     manualMuInput.value = challengePrefs.manualMu;
     manualSdInput.value = challengePrefs.manualSd;
     mailToInput.value = mailTo;
-    driveScriptUrlInput.value = driveScriptUrl;
+    driveNameInput.value = driveUserName;
     driveTokenInput.value = driveToken;
     autoSaveDriveChk.checked = autoSaveDrive;
 
@@ -699,7 +753,7 @@
         graphMetric,
         challengePrefs,
         mailTo,
-        driveScriptUrl,
+        driveUserName,
         driveToken,
         autoSaveDrive
       }));
@@ -789,7 +843,7 @@
     }
   }
 
-  // --- Google Drive Apps Script Sync (GET baselines.csv & POST daily CSV + self-updating baseline) ---
+  // --- Google Drive Apps Script Sync ---
   function parseNumField(str) {
     if (str === undefined || str === null) return null;
     const t = String(str).trim();
@@ -828,23 +882,35 @@
   }
 
   async function fetchDriveBaselines() {
-    driveScriptUrl = (driveScriptUrlInput.value || "").trim();
+    driveUserName = (driveNameInput.value || "").trim();
     driveToken = (driveTokenInput.value || "").trim();
     savePrefs();
 
-    if (!driveScriptUrl || !driveToken) {
+    if (!usersLoaded || !userEndpoints[normalizeName(driveUserName)]) {
+      await loadUserEndpoints(true);
+    }
+
+    const resolved = resolveDriveUrl(driveUserName);
+    if (!resolved.ok) {
       driveBaselines = [];
-      driveBadge.textContent = "Not configured";
-      driveBadge.className = "badge";
-      driveStatus.textContent = "Enter your Google Apps Script URL and Secret Token to sync with your Morning HRV folder.";
+      driveBadge.textContent = "Sign in to sync";
+      driveBadge.className = "badge warn";
+      driveStatus.textContent = resolved.error;
+      return;
+    }
+    if (!driveToken) {
+      driveBaselines = [];
+      driveBadge.textContent = "Passphrase needed";
+      driveBadge.className = "badge warn";
+      driveStatus.textContent = "Enter your secret passphrase and tap Sync Baselines.";
       return;
     }
 
     driveBadge.textContent = "Syncing...";
     driveBadge.className = "badge";
     try {
-      const sep = driveScriptUrl.includes("?") ? "&" : "?";
-      const url = `${driveScriptUrl}${sep}token=${encodeURIComponent(driveToken)}&t=${Date.now()}`;
+      const sep = resolved.url.includes("?") ? "&" : "?";
+      const url = `${resolved.url}${sep}user=${encodeURIComponent(driveUserName)}&token=${encodeURIComponent(driveToken)}&t=${Date.now()}`;
       const resp = await fetch(url, { method: "GET", cache: "no-store", redirect: "follow" });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
@@ -860,7 +926,7 @@
       driveBaselines = [];
       driveBadge.textContent = "Sync error";
       driveBadge.className = "badge warn";
-      driveStatus.textContent = `Drive sync failed: ${err.message}. Check Web App URL, Secret Token, and "Who has access: Anyone".`;
+      driveStatus.textContent = `Drive sync failed: ${err.message}. Check your name and passphrase.`;
     }
 
     if (latestSession) renderChallengeModels(latestSession);
@@ -868,13 +934,20 @@
 
   async function saveSessionToGoogleDrive(session, isAuto = false) {
     if (!session) return;
-    driveScriptUrl = (driveScriptUrlInput.value || "").trim();
+    driveUserName = (driveNameInput.value || "").trim();
     driveToken = (driveTokenInput.value || "").trim();
     savePrefs();
 
-    if (!driveScriptUrl || !driveToken) {
+    if (!usersLoaded || !userEndpoints[normalizeName(driveUserName)]) {
+      await loadUserEndpoints(true);
+    }
+
+    const resolved = resolveDriveUrl(driveUserName);
+    if (!resolved.ok || !driveToken) {
       if (!isAuto) {
-        exportStatus.textContent = "Configure your Apps Script URL and Secret Token in the Google Drive Sync card first.";
+        exportStatus.textContent = !resolved.ok
+          ? resolved.error
+          : "Enter your secret passphrase in the Google Drive Sync card first.";
       }
       return;
     }
@@ -890,11 +963,11 @@
       : "Uploading daily CSV & updating baselines.csv in Google Drive...";
 
     try {
-      // text/plain avoids CORS preflight OPTIONS (which Apps Script does not support)
-      const resp = await fetch(driveScriptUrl, {
+      const resp = await fetch(resolved.url, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
+          user: driveUserName,
           token: driveToken,
           date: day,
           csvFilename,
@@ -907,7 +980,6 @@
       const data = await resp.json();
       if (!data.ok) throw new Error(data.error || "Drive write error");
 
-      // Refresh local baseline cache directly from the updated baselines.csv
       if (data.baselinesCsv) {
         driveBaselines = parseBaselinesCsv(data.baselinesCsv);
         driveBadge.textContent = `${driveBaselines.length} days synced`;
@@ -1415,7 +1487,7 @@
     renderResults(latestSession);
     renderHistory();
 
-    if (autoSaveDrive && driveScriptUrl && driveToken) {
+    if (autoSaveDrive && driveUserName && driveToken) {
       saveSessionToGoogleDrive(latestSession, true);
     }
   }
@@ -2274,7 +2346,11 @@
   resetIdleBanner();
   renderHistory();
   drawLiveGraph();
-  if (driveScriptUrl && driveToken) fetchDriveBaselines();
+  loadUserEndpoints().then(() => {
+    if (driveUserName && driveToken && resolveDriveUrl(driveUserName).ok) {
+      fetchDriveBaselines();
+    }
+  });
 })();
 </script>
 </body>
