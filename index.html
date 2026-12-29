@@ -35,6 +35,7 @@
       background: #21262d;
       color: var(--muted);
       border: 1px solid var(--border);
+      white-space: nowrap;
     }
     .badge.ok { color: var(--green); border-color: rgba(63,185,80,0.4); }
     .badge.warn { color: var(--amber); border-color: rgba(210,153,34,0.4); }
@@ -45,6 +46,48 @@
       padding: 14px;
       margin-bottom: 12px;
     }
+
+    /* Extendable Collapsible Cards */
+    details.accordion {
+      padding: 0;
+      overflow: hidden;
+    }
+    details.accordion > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      user-select: none;
+    }
+    details.accordion > summary::-webkit-details-marker { display: none; }
+    .acc-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .acc-chevron {
+      display: inline-block;
+      width: 14px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      transition: transform 0.18s ease;
+      flex-shrink: 0;
+    }
+    details.accordion[open] .acc-chevron { transform: rotate(90deg); }
+    .acc-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      line-height: 1.25;
+    }
+    .acc-body {
+      padding: 0 14px 14px;
+      border-top: 1px solid var(--border);
+    }
+
     .row { display: flex; gap: 8px; flex-wrap: wrap; }
     .row > * { flex: 1; min-width: 120px; }
     .inline-row { display: flex; gap: 8px; align-items: stretch; }
@@ -145,6 +188,30 @@
       border-radius: 8px;
       display: block;
     }
+    .chart-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .chart-box {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+    }
+    .chart-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+      text-align: center;
+    }
+    canvas.bar-canvas {
+      height: 165px;
+      border: none;
+      background: transparent;
+    }
 
     .control-group { margin: 10px 0; }
     .phase-banner {
@@ -203,28 +270,33 @@
     }
     .metric-item .k { font-size: 0.74rem; color: var(--muted); }
     .metric-item .v { font-size: 1.12rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 8px 0;
+    }
     table.idx-table {
       width: 100%;
       border-collapse: collapse;
-      margin: 10px 0;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-variant-numeric: tabular-nums;
     }
     table.idx-table th, table.idx-table td {
       padding: 6px 5px;
       border-bottom: 1px solid var(--border);
       text-align: right;
+      white-space: nowrap;
     }
     table.idx-table th:first-child, table.idx-table td:first-child {
       text-align: left;
       color: var(--muted);
       font-weight: 500;
     }
-    table.idx-table th { color: var(--muted); font-size: 0.73rem; text-transform: uppercase; }
+    table.idx-table th { color: var(--muted); font-size: 0.71rem; text-transform: uppercase; }
     table.idx-table tr.section-row td {
       text-align: left;
       color: #79c0ff;
-      font-size: 0.73rem;
+      font-size: 0.72rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -325,9 +397,9 @@
       font-size: 0.76rem !important;
       color: #79c0ff !important;
     }
-    .warn-text { color: var(--amber); font-size: 0.84rem; margin: 6px 0; }
-    .err-text { color: var(--red); font-size: 0.84rem; margin: 6px 0; }
-    .ok-text { color: var(--green); font-size: 0.84rem; margin: 6px 0; }
+    .warn-text { color: var(--amber); font-size: 0.84rem; margin: 8px 0 4px; }
+    .err-text { color: var(--red); font-size: 0.84rem; margin: 8px 0 4px; }
+    .ok-text { color: var(--green); font-size: 0.84rem; margin: 8px 0 4px; }
     .history-item {
       display: flex;
       justify-content: space-between;
@@ -435,109 +507,163 @@
 
     <label class="check-row">
       <input id="autoSaveDriveChk" type="checkbox" checked />
-      <span>Auto-save daily <code>.csv</code> &amp; update <code>baselines.csv</code> right after test</span>
+      <span>Auto-save <code>_rr.csv</code>, <code>_summary.csv</code> &amp; update <code>baselines.csv</code></span>
     </label>
     <div id="driveStatus" class="small" style="margin-top:6px;">
       Enter your name and secret passphrase to connect to your private Google Drive folder.
     </div>
   </div>
 
-  <!-- Results & Full-Spectrum HRV Indices Card -->
-  <div id="resultsCard" class="card hidden">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <strong>HRV Indices &amp; Spectral Summary</strong>
-      <span id="sessionDateLabel" class="small"></span>
-    </div>
-    <div id="qualityMsg"></div>
-    <div id="heroScoreBox" class="hero-score hidden"></div>
-    <div id="metricsContainer"></div>
-    <div class="small">
-      PCHIP cubic artifact correction &middot; Welch PSD (4 Hz, 128 s Hann, 50% overlap): VLF 0.0033–0.04 Hz, LF 0.04–0.15 Hz, HF 0.15–0.40 Hz &middot; HTI = 7.8125 ms bins &middot; SI = Kubios &radic;Baevsky.
-    </div>
-  </div>
-
-  <!-- Training Prescription & Challenge Model Card -->
-  <div id="challengeCard" class="card hidden">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-      <strong>Training Distance Prescription</strong>
-      <div id="challengeSourceToggle" class="segmented hidden" role="group" aria-label="Orthostatic metric source">
-        <button id="srcSupineBtn" class="active-rr" type="button">Supine</button>
-        <button id="srcStandBtn" type="button">Stand</button>
+  <!-- EXTENDABLE PART 1: Time-Domain, Geometric & Autonomic Indices -->
+  <details id="timeDetails" class="card accordion hidden" open>
+    <summary>
+      <span class="acc-left">
+        <span class="acc-chevron">&#9654;</span>
+        <span class="acc-title">Time-Domain, Geometric &amp; ANS Indices</span>
+      </span>
+      <span id="timeSummaryBadge" class="badge">--</span>
+    </summary>
+    <div class="acc-body">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+        <span class="small">4-min Supine &amp; 4-min Stand (Kubios standard)</span>
+        <span id="sessionDateLabel" class="small"></span>
+      </div>
+      <div id="qualityMsg"></div>
+      <div id="heroScoreBox" class="hero-score hidden"></div>
+      <div id="metricsContainer" class="table-scroll"></div>
+      <div class="small">
+        Min/Max HR = 5-beat moving avg &middot; NNxx/pNNxx = 50 ms &middot; HTI &amp; TINN = 7.8125 ms bins (least-squares fit) &middot; SI = &radic;Baevsky (50 ms bins) &middot; PNS/SNS = 3-parameter Nunan/Kubios z-score model.
       </div>
     </div>
-    <div id="challengeSubtitle" class="small" style="margin-top:3px;"></div>
+  </details>
 
-    <!-- Model Dropdown + Block & Session Controls -->
-    <div class="sub-panel">
-      <label for="modelSelect">Distance Model</label>
-      <select id="modelSelect" class="compact">
-        <option value="model3">Model 3: SWC Tier + Sport Selector (Recommended)</option>
-        <option value="model2">Model 2: Z-Score Auto-Regulator</option>
-        <option value="model1">Model 1: Anchored Direct Formula</option>
-        <option value="all">Compare All 3 Models</option>
-      </select>
+  <!-- EXTENDABLE PART 2: Frequency-Domain (Welch PSD) & Power Bar Graphs -->
+  <details id="spectralDetails" class="card accordion hidden">
+    <summary>
+      <span class="acc-left">
+        <span class="acc-chevron">&#9654;</span>
+        <span class="acc-title">Frequency-Domain (Welch PSD) &amp; Graphs</span>
+      </span>
+      <span id="spectralSummaryBadge" class="badge">--</span>
+    </summary>
+    <div class="acc-body">
+      <div id="spectralContainer" class="table-scroll" style="margin-top:8px;"></div>
 
-      <div class="param-grid-2">
-        <div>
-          <label for="blockPresetSelect">Training Focus</label>
-          <select id="blockPresetSelect" class="compact">
-            <option value="ironman">Ironman Build</option>
-            <option value="marathon">Marathon Build</option>
-          </select>
-        </div>
-        <div>
-          <label>Session Type</label>
-          <div class="segmented full" role="group" aria-label="Session length">
-            <button id="sessWeekdayBtn" class="active-rr" type="button">Weekday</button>
-            <button id="sessWeekendBtn" type="button">Weekend Long</button>
+      <div id="spectralGraphsWrap" class="hidden">
+        <div class="chart-grid-2">
+          <div class="chart-box">
+            <div class="chart-label">Supine &middot; Power (ms&sup2;)</div>
+            <canvas id="supineLfHfCanvas" class="bar-canvas"></canvas>
+          </div>
+          <div class="chart-box">
+            <div class="chart-label">Stand &middot; Power (ms&sup2;)</div>
+            <canvas id="standLfHfCanvas" class="bar-canvas"></canvas>
           </div>
         </div>
-      </div>
 
-      <div class="param-grid-3">
-        <div>
-          <label for="baseRunInput">Base Run (km)</label>
-          <input id="baseRunInput" type="number" step="0.5" min="2" value="12" />
-        </div>
-        <div>
-          <label for="baseBikeInput">Base Bike (km)</label>
-          <input id="baseBikeInput" type="number" step="1" min="10" value="55" />
-        </div>
-        <div>
-          <label for="baseSwimInput">Base Swim (km)</label>
-          <input id="baseSwimInput" type="number" step="0.1" min="0.5" value="3.0" />
+        <div class="chart-box" style="margin-top:10px;">
+          <div class="chart-label">LF/HF &middot; Supine vs Stand</div>
+          <canvas id="lfHfRatioCanvas" class="bar-canvas"></canvas>
         </div>
       </div>
 
-      <label for="baselineModeSelect">Baseline Source (Models 2 &amp; 3)</label>
-      <select id="baselineModeSelect" class="compact">
-        <option value="auto">Auto (Google Drive + Local if &ge;3, else Test)</option>
-        <option value="drive">Google Drive baselines.csv Only (fallback to Test if &lt;3)</option>
-        <option value="manual">Manual Test Baseline (override)</option>
-      </select>
-
-      <div class="param-grid-2">
-        <div>
-          <label for="manualMuInput">Test Baseline &mu; (ln)</label>
-          <input id="manualMuInput" type="number" step="0.05" min="2.0" max="5.5" value="4.30" />
-        </div>
-        <div>
-          <label for="manualSdInput">Test Baseline SD (ln)</label>
-          <input id="manualSdInput" type="number" step="0.01" min="0.05" max="1.0" value="0.25" />
-        </div>
+      <div class="small" style="margin-top:8px;">
+        Welch's periodogram (4 Hz PCHIP resampling, 128 s Hann window, 50% overlap, linear detrend): VLF 0.0033–0.04 Hz, LF 0.04–0.15 Hz, HF 0.15–0.40 Hz.
       </div>
-      <div id="baselineStatusNote" class="small" style="margin-top:6px;"></div>
     </div>
+  </details>
 
-    <div id="challengeGuardrail" class="guardrail-box hidden"></div>
-    <div id="challengeModelsOut"></div>
-  </div>
+  <!-- EXTENDABLE PART 3: Training Distance Models -->
+  <details id="challengeDetails" class="card accordion hidden">
+    <summary>
+      <span class="acc-left">
+        <span class="acc-chevron">&#9654;</span>
+        <span class="acc-title">Training Distance Models</span>
+      </span>
+      <span id="modelsSummaryBadge" class="badge">--</span>
+    </summary>
+    <div class="acc-body">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px;">
+        <div id="challengeSubtitle" class="small"></div>
+        <div id="challengeSourceToggle" class="segmented hidden" role="group" aria-label="Orthostatic metric source">
+          <button id="srcSupineBtn" class="active-rr" type="button">Supine</button>
+          <button id="srcStandBtn" type="button">Stand</button>
+        </div>
+      </div>
+
+      <div class="sub-panel">
+        <label for="modelSelect">Distance Model</label>
+        <select id="modelSelect" class="compact">
+          <option value="model3">Model 3: SWC Tier + Sport Selector (Recommended)</option>
+          <option value="model2">Model 2: Z-Score Auto-Regulator</option>
+          <option value="model1">Model 1: Anchored Direct Formula</option>
+          <option value="all">Compare All 3 Models</option>
+        </select>
+
+        <div class="param-grid-2">
+          <div>
+            <label for="blockPresetSelect">Training Focus</label>
+            <select id="blockPresetSelect" class="compact">
+              <option value="ironman">Ironman Build</option>
+              <option value="marathon">Marathon Build</option>
+            </select>
+          </div>
+          <div>
+            <label>Session Type</label>
+            <div class="segmented full" role="group" aria-label="Session length">
+              <button id="sessWeekdayBtn" class="active-rr" type="button">Weekday</button>
+              <button id="sessWeekendBtn" type="button">Weekend Long</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="param-grid-3">
+          <div>
+            <label for="baseRunInput">Base Run (km)</label>
+            <input id="baseRunInput" type="number" step="0.5" min="2" value="12" />
+          </div>
+          <div>
+            <label for="baseBikeInput">Base Bike (km)</label>
+            <input id="baseBikeInput" type="number" step="1" min="10" value="55" />
+          </div>
+          <div>
+            <label for="baseSwimInput">Base Swim (km)</label>
+            <input id="baseSwimInput" type="number" step="0.1" min="0.5" value="3.0" />
+          </div>
+        </div>
+
+        <label for="baselineModeSelect">Baseline Source (Models 2 &amp; 3)</label>
+        <select id="baselineModeSelect" class="compact">
+          <option value="auto">Auto (Google Drive + Local if &ge;3, else Test)</option>
+          <option value="drive">Google Drive baselines.csv Only (fallback to Test if &lt;3)</option>
+          <option value="manual">Manual Test Baseline (override)</option>
+        </select>
+
+        <div class="param-grid-2">
+          <div>
+            <label for="manualMuInput">Test Baseline &mu; (ln)</label>
+            <input id="manualMuInput" type="number" step="0.05" min="2.0" max="5.5" value="4.30" />
+          </div>
+          <div>
+            <label for="manualSdInput">Test Baseline SD (ln)</label>
+            <input id="manualSdInput" type="number" step="0.01" min="0.05" max="1.0" value="0.25" />
+          </div>
+        </div>
+        <div id="baselineStatusNote" class="small" style="margin-top:6px;"></div>
+      </div>
+
+      <div id="challengeGuardrail" class="guardrail-box hidden"></div>
+      <div id="challengeModelsOut"></div>
+    </div>
+  </details>
 
   <!-- Save to Google Drive & Share via Email Card -->
   <div id="exportCard" class="card hidden">
     <strong>Save &amp; Share Session</strong>
 
     <div class="sub-panel">
+      <div id="fileNamesPreview" class="small" style="margin-bottom:8px;"></div>
+
       <label for="baselineLineBox">Daily Baseline Entry (auto-appended to <code>baselines.csv</code>)</label>
       <input id="baselineLineBox" class="mono-input" type="text" readonly />
 
@@ -577,7 +703,6 @@
   const LAB_STAND_SETTLE_S = 60;    // 5:00 - 6:00 (1 min standing stabilization)
   const LAB_STAND_ANALYZE_S = 240;  // 6:00 - 10:00 (4 min standing analysis)
 
-  // Calibrated Marathon & Ironman Base Distance Presets
   const TRAINING_PRESETS = {
     ironman: {
       label: "Ironman",
@@ -667,13 +792,23 @@
   const autoSaveDriveChk = $("autoSaveDriveChk");
   const driveStatus = $("driveStatus");
 
-  const resultsCard = $("resultsCard");
+  const timeDetails = $("timeDetails");
+  const timeSummaryBadge = $("timeSummaryBadge");
   const sessionDateLabel = $("sessionDateLabel");
   const qualityMsg = $("qualityMsg");
   const heroScoreBox = $("heroScoreBox");
   const metricsContainer = $("metricsContainer");
 
-  const challengeCard = $("challengeCard");
+  const spectralDetails = $("spectralDetails");
+  const spectralSummaryBadge = $("spectralSummaryBadge");
+  const spectralContainer = $("spectralContainer");
+  const spectralGraphsWrap = $("spectralGraphsWrap");
+  const supineLfHfCanvas = $("supineLfHfCanvas");
+  const standLfHfCanvas = $("standLfHfCanvas");
+  const lfHfRatioCanvas = $("lfHfRatioCanvas");
+
+  const challengeDetails = $("challengeDetails");
+  const modelsSummaryBadge = $("modelsSummaryBadge");
   const challengeSourceToggle = $("challengeSourceToggle");
   const srcSupineBtn = $("srcSupineBtn");
   const srcStandBtn = $("srcStandBtn");
@@ -693,6 +828,7 @@
   const challengeModelsOut = $("challengeModelsOut");
 
   const exportCard = $("exportCard");
+  const fileNamesPreview = $("fileNamesPreview");
   const baselineLineBox = $("baselineLineBox");
   const mailToInput = $("mailToInput");
   const saveDriveNowBtn = $("saveDriveNowBtn");
@@ -771,7 +907,8 @@
   function roundHalf(v) { return Math.round(v * 2) / 2; }
   function roundTenth(v) { return Math.round(v * 10) / 10; }
 
-  function localDateStr(isoStr) {
+  // YYYY-MM-DD (used for baselines.csv sorting and filenames)
+  function localDateIsoStr(isoStr) {
     const dt = new Date(isoStr);
     const y = dt.getFullYear();
     const m = String(dt.getMonth() + 1).padStart(2, "0");
@@ -779,13 +916,35 @@
     return `${y}-${m}-${d}`;
   }
 
-  function localTimeStr(isoStr) {
+  // DD/MM/YYYY (used inside _rr.csv and _summary.csv)
+  function localDateDmyStr(isoStr) {
+    const dt = new Date(isoStr);
+    const d = String(dt.getDate()).padStart(2, "0");
+    const m = String(dt.getMonth() + 1).padStart(2, "0");
+    const y = dt.getFullYear();
+    return `${d}/${m}/${y}`;
+  }
+
+  // HH:MM:SS:mmm (used inside _rr.csv and _summary.csv)
+  function localTimeMsStr(isoStr) {
     const dt = new Date(isoStr);
     const hh = String(dt.getHours()).padStart(2, "0");
     const mm = String(dt.getMinutes()).padStart(2, "0");
     const ss = String(dt.getSeconds()).padStart(2, "0");
     const ms = String(dt.getMilliseconds()).padStart(3, "0");
-    return `${hh}:${mm}:${ss}.${ms}`;
+    return `${hh}:${mm}:${ss}:${ms}`;
+  }
+
+  // Safe filename timestamp: YYYY-MM-DD_HH-MM-SS
+  function fileDateTimePrefix(isoStr) {
+    const dt = new Date(isoStr);
+    const y = dt.getFullYear();
+    const mo = String(dt.getMonth() + 1).padStart(2, "0");
+    const d = String(dt.getDate()).padStart(2, "0");
+    const hh = String(dt.getHours()).padStart(2, "0");
+    const mm = String(dt.getMinutes()).padStart(2, "0");
+    const ss = String(dt.getSeconds()).padStart(2, "0");
+    return `${y}-${mo}-${d}_${hh}-${mm}-${ss}`;
   }
 
   // --- Preferences & Preset Loading ---
@@ -1039,6 +1198,14 @@
     if (latestSession) renderChallengeModels(latestSession);
   }
 
+  function getSessionFilenames(session) {
+    const prefix = fileDateTimePrefix(session.dateIso);
+    return {
+      rr: session.rrFilename || `${prefix}_rr.csv`,
+      summary: session.summaryFilename || `${prefix}_summary.csv`
+    };
+  }
+
   async function saveSessionToGoogleDrive(session, isAuto = false) {
     if (!session) return;
     driveUserName = (driveNameInput.value || "").trim();
@@ -1059,15 +1226,16 @@
       return;
     }
 
-    const day = localDateStr(session.dateIso);
-    const csvFilename = `${day}_morning_${session.protocol}_rr.csv`;
+    const day = localDateIsoStr(session.dateIso);
+    const names = getSessionFilenames(session);
     const baselineLine = buildBaselineLine(session);
+    const summaryCsvContent = session.summaryCsv || buildSummaryCsv(session);
 
     saveDriveNowBtn.disabled = true;
     saveDriveNowBtn.textContent = "Saving to Drive...";
     exportStatus.textContent = isAuto
-      ? "Auto-saving daily CSV & updating baselines.csv in Google Drive..."
-      : "Uploading daily CSV & updating baselines.csv in Google Drive...";
+      ? "Auto-saving _rr.csv, _summary.csv & updating baselines.csv..."
+      : "Uploading _rr.csv, _summary.csv & updating baselines.csv...";
 
     try {
       const resp = await fetch(resolved.url, {
@@ -1077,8 +1245,10 @@
           user: driveUserName,
           token: driveToken,
           date: day,
-          csvFilename,
-          csvContent: session.csv || "",
+          rrCsvFilename: names.rr,
+          rrCsvContent: session.csv || "",
+          summaryCsvFilename: names.summary,
+          summaryCsvContent,
           baselineLine
         }),
         redirect: "follow"
@@ -1094,11 +1264,12 @@
         driveStatus.textContent = `Updated "${data.folderName || "Morning HRV"}" — ${data.baselineCount} day(s) in baselines.csv.`;
       }
 
-      const fileMsg = data.savedCsv ? `${data.savedCsv} saved` : "CSV archived";
-      exportStatus.textContent = `Saved to Google Drive (${fileMsg} + baselines.csv updated, ${data.baselineCount} days total).`;
+      const savedList = [data.savedRrCsv || data.savedCsv, data.savedSummaryCsv].filter(Boolean);
+      const filesMsg = savedList.length ? savedList.join(" + ") : "files";
+      exportStatus.textContent = `Saved to Google Drive: ${filesMsg} + baselines.csv (${data.baselineCount} days).`;
       renderChallengeModels(session);
     } catch (err) {
-      exportStatus.textContent = `Google Drive save failed: ${err.message}. Your session is safely cached locally — tap "Save to Google Drive" to retry.`;
+      exportStatus.textContent = `Google Drive save failed: ${err.message}. Session cached locally — tap "Save to Google Drive" to retry.`;
     } finally {
       saveDriveNowBtn.disabled = false;
       saveDriveNowBtn.textContent = "Save to Google Drive";
@@ -1106,7 +1277,7 @@
   }
 
   function buildBaselineLine(session) {
-    const day = localDateStr(session.dateIso);
+    const day = localDateIsoStr(session.dateIso);
     const s = session.summary || {};
     const maxArt = Math.max(
       s.seated?.artPct ?? 0,
@@ -1265,6 +1436,164 @@
     }
 
     ctx.restore();
+  }
+
+  // --- Bar Chart Renderer for Spectral Power & LF/HF Ratio ---
+  function drawBarChart(targetCanvas, bars, yAxisLabel, forcedMax = null, decimals = 0) {
+    const rect = targetCanvas.getBoundingClientRect();
+    if (!rect || rect.width < 20) return;
+
+    const dpr = window.devicePixelRatio || 1;
+    const cssW = Math.floor(rect.width);
+    const cssH = Math.floor(rect.height || 165);
+
+    if (targetCanvas.width !== cssW * dpr || targetCanvas.height !== cssH * dpr) {
+      targetCanvas.width = cssW * dpr;
+      targetCanvas.height = cssH * dpr;
+    }
+
+    const c = targetCanvas.getContext("2d");
+    c.save();
+    c.scale(dpr, dpr);
+    c.clearRect(0, 0, cssW, cssH);
+
+    const padL = 48, padR = 12, padT = 22, padB = 28;
+    const plotW = cssW - padL - padR;
+    const plotH = cssH - padT - padB;
+
+    const validVals = bars.map((b) => b.value).filter((v) => v !== null && v !== undefined && Number.isFinite(v));
+    if (!validVals.length) {
+      c.fillStyle = "#8b949e";
+      c.font = "11px -apple-system, BlinkMacSystemFont, sans-serif";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText("No spectral data (<2 min)", cssW / 2, cssH / 2);
+      c.restore();
+      return;
+    }
+
+    const rawMax = forcedMax !== null && forcedMax > 0 ? forcedMax : Math.max(...validVals, 0.1);
+    const yMax = rawMax * 1.18;
+
+    // Y-axis gridlines & ticks (0, 50%, 100%)
+    c.font = "10px -apple-system, BlinkMacSystemFont, sans-serif";
+    c.textBaseline = "middle";
+    [0, 0.5, 1].forEach((frac) => {
+      const y = padT + plotH * (1 - frac);
+      const val = yMax * frac;
+      c.strokeStyle = frac === 0 ? "rgba(139,148,158,0.4)" : "rgba(139,148,158,0.16)";
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(padL, y);
+      c.lineTo(cssW - padR, y);
+      c.stroke();
+
+      c.fillStyle = "#8b949e";
+      c.textAlign = "right";
+      const lbl = decimals === 0 ? String(Math.round(val)) : val.toFixed(decimals);
+      c.fillText(lbl, padL - 6, y);
+    });
+
+    // Rotated Y-axis label
+    c.save();
+    c.translate(11, padT + plotH / 2);
+    c.rotate(-Math.PI / 2);
+    c.fillStyle = "#8b949e";
+    c.font = "9.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(yAxisLabel, 0, 0);
+    c.restore();
+
+    // Bars
+    const slotW = plotW / bars.length;
+    const barW = Math.min(54, slotW * 0.52);
+
+    bars.forEach((b, idx) => {
+      const cx = padL + slotW * (idx + 0.5);
+      const val = (b.value !== null && b.value !== undefined && Number.isFinite(b.value)) ? Math.max(0, b.value) : 0;
+      const barH = yMax > 0 ? (val / yMax) * plotH : 0;
+      const x = cx - barW / 2;
+      const y = padT + plotH - barH;
+
+      c.fillStyle = b.color || "#388bfd";
+      c.beginPath();
+      if (c.roundRect) {
+        c.roundRect(x, y, barW, Math.max(1, barH), [5, 5, 0, 0]);
+      } else {
+        c.rect(x, y, barW, Math.max(1, barH));
+      }
+      c.fill();
+
+      // Value above bar
+      c.fillStyle = "#e6edf3";
+      c.font = "700 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
+      c.textAlign = "center";
+      c.textBaseline = "bottom";
+      const valStr = (b.value !== null && b.value !== undefined && Number.isFinite(b.value))
+        ? (decimals === 0 ? String(Math.round(b.value)) : b.value.toFixed(decimals))
+        : "--";
+      c.fillText(valStr, cx, Math.max(12, y - 3));
+
+      // X-axis label
+      c.fillStyle = "#c9d1d9";
+      c.font = "600 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
+      c.textBaseline = "top";
+      c.fillText(b.label, cx, padT + plotH + 7);
+    });
+
+    c.restore();
+  }
+
+  function drawSpectralCharts(session) {
+    if (!session || !spectralDetails.open) return;
+    const s = session.summary;
+    const spSup = s?.supine?.spectral || null;
+    const spStd = s?.stand?.spectral || null;
+
+    if (!spSup && !spStd) {
+      spectralGraphsWrap.classList.add("hidden");
+      return;
+    }
+
+    spectralGraphsWrap.classList.remove("hidden");
+
+    // Shared Y-axis max across Supine & Stand LF/HF charts for direct visual comparison
+    const allPower = [spSup?.lf, spSup?.hf, spStd?.lf, spStd?.hf].filter((v) => typeof v === "number" && Number.isFinite(v));
+    const sharedPowerMax = allPower.length ? Math.max(...allPower) : null;
+
+    drawBarChart(
+      supineLfHfCanvas,
+      [
+        { label: "LF", value: spSup?.lf ?? null, color: "#d29922" },
+        { label: "HF", value: spSup?.hf ?? null, color: "#388bfd" }
+      ],
+      "Power (ms²)",
+      sharedPowerMax,
+      0
+    );
+
+    drawBarChart(
+      standLfHfCanvas,
+      [
+        { label: "LF", value: spStd?.lf ?? null, color: "#d29922" },
+        { label: "HF", value: spStd?.hf ?? null, color: "#388bfd" }
+      ],
+      "Power (ms²)",
+      sharedPowerMax,
+      0
+    );
+
+    drawBarChart(
+      lfHfRatioCanvas,
+      [
+        { label: "LF/HF Supine", value: spSup?.lfHf ?? null, color: "#3fb950" },
+        { label: "LF/HF Stand", value: spStd?.lfHf ?? null, color: "#f85149" }
+      ],
+      "Power Ratio (ms²/ms²)",
+      null,
+      2
+    );
   }
 
   // --- BLE Connection & 0x2A37 Parsing ---
@@ -1440,8 +1769,10 @@
     stopBtn.disabled = false;
     standBtn.classList.toggle("hidden", protocol === "seated");
     standBtn.disabled = false;
-    resultsCard.classList.add("hidden");
-    challengeCard.classList.add("hidden");
+
+    timeDetails.classList.add("hidden");
+    spectralDetails.classList.add("hidden");
+    challengeDetails.classList.add("hidden");
     exportCard.classList.add("hidden");
 
     playBip("start");
@@ -1582,6 +1913,7 @@
     const { summary } = analyzeBeats(beats, protocol, standRrSec);
     const csv = buildDailyCsv(beats);
     const dateIso = new Date().toISOString();
+    const prefix = fileDateTimePrefix(dateIso);
 
     latestSession = {
       id: Date.now(),
@@ -1589,9 +1921,13 @@
       protocol,
       standTimeSec: standRrSec,
       beatCount: beats.length,
+      rrFilename: `${prefix}_rr.csv`,
+      summaryFilename: `${prefix}_summary.csv`,
       summary,
-      csv
+      csv,
+      summaryCsv: ""
     };
+    latestSession.summaryCsv = buildSummaryCsv(latestSession);
 
     saveSessionToHistory(latestSession);
     renderResults(latestSession);
@@ -1602,7 +1938,7 @@
     }
   }
 
-  // --- Lab-Grade Signal Processing: PCHIP Cubic Spline + Welch Spectral PSD ---
+  // --- Lab-Grade Signal Processing: PCHIP, TINN, PNS/SNS & Welch Spectral PSD ---
   function median(arr) {
     const s = [...arr].sort((a, b) => a - b);
     const mid = Math.floor(s.length / 2);
@@ -1696,6 +2032,97 @@
     }));
   }
 
+  // Exact Task Force / Kubios least-squares TINN on 7.8125 ms (1/128 s) histogram
+  function computeHtiAndTinn(rr, meanRr) {
+    const n = rr.length;
+    if (n < 5) return { hti: null, tinn: null };
+
+    const bw = 1000 / 128; // 7.8125 ms
+    const bins = new Map();
+    let bMin = Infinity, bMax = -Infinity;
+
+    for (const v of rr) {
+      const b = Math.floor(v / bw);
+      if (b < bMin) bMin = b;
+      if (b > bMax) bMax = b;
+      bins.set(b, (bins.get(b) || 0) + 1);
+    }
+
+    let maxCount = 0;
+    let bPeak = bMin;
+    for (const [b, c] of bins.entries()) {
+      const distCurr = Math.abs((b + 0.5) * bw - meanRr);
+      const distBest = Math.abs((bPeak + 0.5) * bw - meanRr);
+      if (c > maxCount || (c === maxCount && distCurr < distBest)) {
+        maxCount = c;
+        bPeak = b;
+      }
+    }
+
+    const hti = maxCount > 0 ? n / maxCount : null;
+    if (bMin === bMax || maxCount === 0) return { hti, tinn: bw };
+
+    const X = (bPeak + 0.5) * bw;
+    const Y = maxCount;
+
+    function leftErr(N) {
+      if (N >= X) return Infinity;
+      const startB = Math.min(bMin, Math.floor(N / bw));
+      let err = 0;
+      for (let b = startB; b < bPeak; b++) {
+        const d = bins.get(b) || 0;
+        const t = (b + 0.5) * bw;
+        const q = t <= N ? 0 : (Y * (t - N)) / (X - N);
+        const diff = d - q;
+        err += diff * diff;
+      }
+      return err;
+    }
+
+    function rightErr(M) {
+      if (M <= X) return Infinity;
+      const endB = Math.max(bMax, Math.ceil(M / bw));
+      let err = 0;
+      for (let b = bPeak + 1; b <= endB; b++) {
+        const d = bins.get(b) || 0;
+        const t = (b + 0.5) * bw;
+        const q = t >= M ? 0 : (Y * (M - t)) / (M - X);
+        const diff = d - q;
+        err += diff * diff;
+      }
+      return err;
+    }
+
+    // Coarse-to-fine search for optimal N (left) and M (right)
+    const minSearchN = Math.max(50, (bMin + 0.5) * bw - 400);
+    let bestN = X - bw, bestNErr = Infinity;
+    for (let cand = minSearchN; cand <= X - bw * 0.5; cand += bw * 0.5) {
+      const e = leftErr(cand);
+      if (e < bestNErr) { bestNErr = e; bestN = cand; }
+    }
+    const refineNLo = Math.max(50, bestN - bw);
+    const refineNHi = Math.min(X - 1, bestN + bw);
+    for (let cand = refineNLo; cand <= refineNHi; cand += 0.5) {
+      const e = leftErr(cand);
+      if (e < bestNErr) { bestNErr = e; bestN = cand; }
+    }
+
+    const maxSearchM = (bMax + 0.5) * bw + 400;
+    let bestM = X + bw, bestMErr = Infinity;
+    for (let cand = X + bw * 0.5; cand <= maxSearchM; cand += bw * 0.5) {
+      const e = rightErr(cand);
+      if (e < bestMErr) { bestMErr = e; bestM = cand; }
+    }
+    const refineMLo = Math.max(X + 1, bestM - bw);
+    const refineMHi = bestM + bw;
+    for (let cand = refineMLo; cand <= refineMHi; cand += 0.5) {
+      const e = rightErr(cand);
+      if (e < bestMErr) { bestMErr = e; bestM = cand; }
+    }
+
+    return { hti, tinn: Math.max(bw, bestM - bestN) };
+  }
+
   function fftRadix2(re, im) {
     const n = re.length;
     for (let i = 1, j = 0; i < n; i++) {
@@ -1749,6 +2176,7 @@
     return out;
   }
 
+  // Full Welch's Periodogram (Peak Hz, Power ms2, Power log, Power %, Power n.u., LF/HF)
   function computeSpectralMetrics(winBeats) {
     if (winBeats.length < 20) return null;
     const t0 = winBeats[0].rr_time_s;
@@ -1768,7 +2196,7 @@
       resampled[i] = interp(t0 + i * dt);
     }
 
-    const M = 512;
+    const M = 512; // 128 s at 4 Hz
     const halfBins = (M >> 1) + 1;
     const psd = new Array(halfBins).fill(0);
 
@@ -1806,21 +2234,42 @@
 
     const df = fs / M;
     let vlf = 0, lf = 0, hf = 0;
+    let vlfMax = -1, vlfPeakHz = null;
+    let lfMax = -1, lfPeakHz = null;
+    let hfMax = -1, hfPeakHz = null;
+
     for (let k = 0; k < halfBins; k++) {
       const f = k * df;
-      const p = psd[k] * df;
-      if (f >= 0.0033 && f < 0.04) vlf += p;
-      else if (f >= 0.04 && f < 0.15) lf += p;
-      else if (f >= 0.15 && f <= 0.40) hf += p;
+      const density = psd[k];
+      const p = density * df;
+      if (f >= 0.0033 && f < 0.04) {
+        vlf += p;
+        if (density > vlfMax) { vlfMax = density; vlfPeakHz = f; }
+      } else if (f >= 0.04 && f < 0.15) {
+        lf += p;
+        if (density > lfMax) { lfMax = density; lfPeakHz = f; }
+      } else if (f >= 0.15 && f <= 0.40) {
+        hf += p;
+        if (density > hfMax) { hfMax = density; hfPeakHz = f; }
+      }
     }
 
     const totalPower = vlf + lf + hf;
     const lfHf = hf > 0 ? lf / hf : null;
     const lfPlusHf = lf + hf;
-    const lfNu = lfPlusHf > 0 ? (lf / lfPlusHf) * 100 : null;
-    const hfNu = lfPlusHf > 0 ? (hf / lfPlusHf) * 100 : null;
 
-    return { vlf, lf, hf, totalPower, lfHf, lfNu, hfNu };
+    return {
+      vlf, lf, hf, totalPower, lfHf,
+      vlfPeakHz, lfPeakHz, hfPeakHz,
+      vlfLog: vlf > 0 ? Math.log(vlf) : null,
+      lfLog: lf > 0 ? Math.log(lf) : null,
+      hfLog: hf > 0 ? Math.log(hf) : null,
+      vlfPct: totalPower > 0 ? (vlf / totalPower) * 100 : null,
+      lfPct: totalPower > 0 ? (lf / totalPower) * 100 : null,
+      hfPct: totalPower > 0 ? (hf / totalPower) * 100 : null,
+      lfNu: lfPlusHf > 0 ? (lf / lfPlusHf) * 100 : null,
+      hfNu: lfPlusHf > 0 ? (hf / lfPlusHf) * 100 : null
+    };
   }
 
   function calcWindowMetrics(winBeats) {
@@ -1830,32 +2279,55 @@
     const rr = winBeats.map((b) => b.rr_clean);
     const meanRr = rr.reduce((a, b) => a + b, 0) / n;
 
+    // SDNN
     const sumVar = rr.reduce((acc, v) => acc + (v - meanRr) ** 2, 0);
     const sdnn = Math.sqrt(sumVar / (n - 1));
 
+    // Beat-to-beat instantaneous HR -> Mean HR, STD HR, Min/Max HR (5-beat moving avg)
+    const hrArr = rr.map((v) => 60000 / v);
+    const meanHr = hrArr.reduce((a, b) => a + b, 0) / n;
+    const hrVar = hrArr.reduce((acc, v) => acc + (v - meanHr) ** 2, 0) / (n - 1);
+    const stdHr = Math.sqrt(hrVar);
+
+    const maWin = Math.min(5, n);
+    let minHr = Infinity, maxHr = -Infinity;
+    for (let i = 0; i <= n - maWin; i++) {
+      let s = 0;
+      for (let k = 0; k < maWin; k++) s += hrArr[i + k];
+      const avg = s / maWin;
+      if (avg < minHr) minHr = avg;
+      if (avg > maxHr) maxHr = avg;
+    }
+
+    // Successive differences -> RMSSD, NN50 (NNxx), pNN50 (pNNxx), Poincaré SD1/SD2
+    const diffs = [];
     let sumSqDiff = 0;
     let nn50 = 0;
     for (let i = 1; i < n; i++) {
-      const diff = Math.abs(rr[i] - rr[i - 1]);
-      sumSqDiff += diff * diff;
-      if (diff > 50) nn50++;
+      const d = rr[i] - rr[i - 1];
+      diffs.push(d);
+      sumSqDiff += d * d;
+      if (Math.abs(d) > 50) nn50++;
     }
     const rmssd = Math.sqrt(sumSqDiff / (n - 1));
     const lnRmssd = rmssd > 0 ? Math.log(rmssd) : NaN;
     const pnn50 = (nn50 / (n - 1)) * 100;
     const hrvScore = !Number.isNaN(lnRmssd) ? clamp((lnRmssd / 6.5) * 100, 0, 100) : null;
 
-    const htiBinWidth = 1000 / 128;
-    const htiBins = new Map();
-    let maxHtiCount = 0;
-    for (const v of rr) {
-      const b = Math.floor(v / htiBinWidth);
-      const c = (htiBins.get(b) || 0) + 1;
-      htiBins.set(b, c);
-      if (c > maxHtiCount) maxHtiCount = c;
-    }
-    const hti = maxHtiCount > 0 ? n / maxHtiCount : null;
+    const meanDiff = diffs.reduce((a, b) => a + b, 0) / diffs.length;
+    const varDiff = diffs.length > 1
+      ? diffs.reduce((acc, v) => acc + (v - meanDiff) ** 2, 0) / (diffs.length - 1)
+      : 0;
+    const sd1 = Math.sqrt(0.5 * varDiff);
+    const sd2 = Math.sqrt(Math.max(0, 2 * sdnn * sdnn - 0.5 * varDiff));
+    const sdSum = sd1 + sd2;
+    const sd1Norm = sdSum > 0 ? sd1 / sdSum : 0;
+    const sd2Norm = sdSum > 0 ? sd2 / sdSum : 0;
 
+    // Geometric: HRV Triangular Index & TINN
+    const { hti, tinn } = computeHtiAndTinn(rr, meanRr);
+
+    // Baevsky Stress Index (50 ms bins -> raw SI & Kubios sqrt(SI))
     const siBins = new Map();
     let modalBin = 0, modalCount = 0;
     let minRr = rr[0], maxRr = rr[0];
@@ -1873,21 +2345,44 @@
     const moSec = (modalBin * 50 + 25) / 1000;
     const amoPct = (modalCount / n) * 100;
     const mxdmnSec = (maxRr - minRr) / 1000;
-    const stressIndex = mxdmnSec > 0 ? Math.sqrt(amoPct / (2 * moSec * mxdmnSec)) : null;
+    const siRaw = mxdmnSec > 0 ? amoPct / (2 * moSec * mxdmnSec) : null;
+    const stressIndex = siRaw !== null ? Math.sqrt(siRaw) : null;
+
+    // PNS Index & SNS Index (3-parameter Nunan/Kubios standardized model)
+    const pnsIndex = (
+      ((meanRr - 926) / 90) +
+      ((rmssd - 42) / 15) +
+      ((sd1Norm - 0.316) / 0.112)
+    ) / 3;
+
+    const snsIndex = siRaw !== null ? (
+      ((meanHr - 65.5) / 7.7) +
+      ((siRaw - 100) / 50) +
+      ((sd2Norm - 0.683) / 0.212)
+    ) / 3 : null;
 
     const artPct = (winBeats.filter((b) => b.is_artifact).length / n) * 100;
     const spectral = computeSpectralMetrics(winBeats);
 
     return {
       n,
-      hr: 60000 / meanRr,
+      meanRr,
+      sdnn,
+      hr: meanHr,
+      stdHr,
+      minHr,
+      maxHr,
       rmssd,
       lnRmssd,
       hrvScore,
-      sdnn,
+      nn50,
       pnn50,
       hti,
+      tinn,
       stressIndex,
+      siRaw,
+      pnsIndex,
+      snsIndex,
       artPct,
       spectral
     };
@@ -1932,7 +2427,7 @@
 
   // --- Merged Baseline Calculation (Google Drive baselines.csv + Local History) ---
   function getPersonalBaseline(currentSession, sourceKey) {
-    const currentDay = localDateStr(currentSession.dateIso);
+    const currentDay = localDateIsoStr(currentSession.dateIso);
     const refMs = new Date(`${currentDay}T12:00:00`).getTime();
     const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
     const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
@@ -1955,7 +2450,7 @@
       const list = loadHistory();
       for (const sess of list) {
         if (sess.id === currentSession.id) continue;
-        const d = localDateStr(sess.dateIso);
+        const d = localDateIsoStr(sess.dateIso);
         if (d === currentDay || byDate.has(d)) continue;
         const m = sess.summary?.[sourceKey];
         if (!m || (m.artPct !== undefined && m.artPct > 5)) continue;
@@ -2259,7 +2754,7 @@
   }
 
   function renderChallengeModels(session) {
-    challengeCard.classList.remove("hidden");
+    challengeDetails.classList.remove("hidden");
     const s = session.summary;
     const hasBothOrtho = s.proto !== "seated" && Boolean(s.supine) && Boolean(s.stand);
     challengeSourceToggle.classList.toggle("hidden", !hasBothOrtho);
@@ -2268,6 +2763,8 @@
 
     const res = computeAllChallengeModels(session);
     if (!res.valid) {
+      modelsSummaryBadge.textContent = "N/A";
+      modelsSummaryBadge.className = "badge";
       challengeSubtitle.textContent = "Not enough beats in the analysis window to calculate training distances.";
       baselineStatusNote.textContent = "";
       challengeGuardrail.classList.add("hidden");
@@ -2275,8 +2772,11 @@
       return;
     }
 
+    modelsSummaryBadge.textContent = `${res.m3.tier} · z ${res.rawZ >= 0 ? "+" : ""}${fmt(res.rawZ, 1)}`;
+    modelsSummaryBadge.className = res.m3.tier === "GREEN" || res.m3.tier === "SUPER-GREEN" ? "badge ok" : "badge warn";
+
     const srcLabel = res.sourceKey.charAt(0).toUpperCase() + res.sourceKey.slice(1);
-    challengeSubtitle.textContent = `Using ${srcLabel} ln(rMSSD) = ${fmt(res.ln, 2)} (HRV Score ${fmt(res.score, 0)}) · ${res.blockLabel} ${res.sessLabel}.`;
+    challengeSubtitle.textContent = `Using ${srcLabel} ln(rMSSD) = ${fmt(res.ln, 2)} · ${res.blockLabel} ${res.sessLabel}`;
 
     const rollTxt = res.roll7Mean !== null
       ? ` · 7d mean: ${fmt(res.roll7Mean, 2)} (CV ${fmt(res.roll7Cv, 1)}%)`
@@ -2301,9 +2801,8 @@
     challengeModelsOut.innerHTML = order.map((k) => renderModelCardHtml(k, res)).join("");
   }
 
-  // --- Daily CSV Builder (date,time,beat_count,beat_index,rr,hr) ---
+  // --- CSV Builders: date_time_rr.csv & date_time_summary.csv ---
   function getCsvPhaseGroup(phase) {
-    // Merge Peak (0-30s) & Transition (30-60s) into one 1-min standing stabilization phase
     return (phase === "Peak" || phase === "Transition") ? "Stand_Settle" : phase;
   }
 
@@ -2320,13 +2819,79 @@
       } else {
         phaseBeatIdx++;
       }
-      return `${localDateStr(b.iso)},${localTimeStr(b.iso)},${i + 1},${phaseBeatIdx},${b.rr_ms},${b.hr_bpm}`;
+      return `${localDateDmyStr(b.iso)},${localTimeMsStr(b.iso)},${i + 1},${phaseBeatIdx},${b.rr_ms},${b.hr_bpm}`;
     });
     return [header, ...lines].join("\n") + "\n";
   }
 
+  function buildSummaryCsvRow(dateStr, timeStr, position, m) {
+    const sp = m?.spectral || {};
+    return [
+      dateStr,
+      timeStr,
+      position,
+      numOrEmpty(m?.rmssd, 2),
+      numOrEmpty(m?.pnsIndex, 4),
+      numOrEmpty(m?.snsIndex, 4),
+      numOrEmpty(m?.meanRr, 2),
+      numOrEmpty(m?.sdnn, 2),
+      numOrEmpty(m?.hr, 2),
+      numOrEmpty(m?.stdHr, 2),
+      numOrEmpty(m?.minHr, 2),
+      numOrEmpty(m?.maxHr, 2),
+      m?.nn50 !== null && m?.nn50 !== undefined ? String(m.nn50) : "",
+      numOrEmpty(m?.pnn50, 2),
+      numOrEmpty(m?.hti, 3),
+      numOrEmpty(m?.tinn, 2),
+      numOrEmpty(m?.stressIndex, 3),
+      numOrEmpty(m?.artPct, 2),
+      numOrEmpty(sp.vlfPeakHz, 4),
+      numOrEmpty(sp.vlf, 2),
+      numOrEmpty(sp.vlfLog, 4),
+      numOrEmpty(sp.vlfPct, 2),
+      numOrEmpty(sp.lfPeakHz, 4),
+      numOrEmpty(sp.lf, 2),
+      numOrEmpty(sp.lfLog, 4),
+      numOrEmpty(sp.lfPct, 2),
+      numOrEmpty(sp.lfNu, 2),
+      numOrEmpty(sp.hfPeakHz, 4),
+      numOrEmpty(sp.hf, 2),
+      numOrEmpty(sp.hfLog, 4),
+      numOrEmpty(sp.hfPct, 2),
+      numOrEmpty(sp.hfNu, 2),
+      numOrEmpty(sp.totalPower, 2),
+      numOrEmpty(sp.lfHf, 4)
+    ].join(",");
+  }
+
+  function buildSummaryCsv(session) {
+    const header = [
+      "date", "time", "position",
+      "rmssd", "pns_index", "sns_index", "mean_rr", "sdnn",
+      "mean_hr", "std_hr", "min_hr", "max_hr",
+      "nn50", "pnn50", "hrv_triangular_index", "tinn", "stress_index", "artifacts_pct",
+      "vlf_peak_hz", "vlf_power_ms2", "vlf_power_log", "vlf_power_pct",
+      "lf_peak_hz", "lf_power_ms2", "lf_power_log", "lf_power_pct", "lf_power_nu",
+      "hf_peak_hz", "hf_power_ms2", "hf_power_log", "hf_power_pct", "hf_power_nu",
+      "total_power_ms2", "lf_hf_ratio"
+    ].join(",");
+
+    const dateStr = localDateDmyStr(session.dateIso);
+    const timeStr = localTimeMsStr(session.dateIso);
+    const s = session.summary || {};
+    const rows = [header];
+
+    if (s.proto === "seated") {
+      if (s.seated) rows.push(buildSummaryCsvRow(dateStr, timeStr, "seated", s.seated));
+    } else {
+      if (s.supine) rows.push(buildSummaryCsvRow(dateStr, timeStr, "supine", s.supine));
+      if (s.stand) rows.push(buildSummaryCsvRow(dateStr, timeStr, "stand", s.stand));
+    }
+    return rows.join("\n") + "\n";
+  }
+
   function buildEmailSummary(session) {
-    const day = localDateStr(session.dateIso);
+    const day = localDateDmyStr(session.dateIso);
     const s = session.summary;
     const ch = computeAllChallengeModels(session);
     const baseLine = buildBaselineLine(session);
@@ -2335,31 +2900,36 @@
     const subject = `Morning HRV ${day} (${session.protocol}) — Score ${fmt(primary?.hrvScore, 0)} | ln(rMSSD) ${fmt(primary?.lnRmssd, 2)}`;
 
     const lines = [
-      `Morning HRV Full-Spectrum Summary — ${day} (${session.protocol})`,
+      `Morning HRV Full-Spectrum Summary — ${day} ${localTimeMsStr(session.dateIso)} (${session.protocol})`,
       `----------------------------------------`
     ];
 
-    if (s.proto === "seated" && s.seated) {
-      lines.push(`Seated HR: ${fmt(s.seated.hr, 1)} bpm | Score: ${fmt(s.seated.hrvScore, 0)} | ln(rMSSD): ${fmt(s.seated.lnRmssd, 3)} | rMSSD: ${fmt(s.seated.rmssd, 1)} ms`);
-      lines.push(`SDNN: ${fmt(s.seated.sdnn, 1)} ms | pNN50: ${fmt(s.seated.pnn50, 1)}% | HTI: ${fmt(s.seated.hti, 1)} | SI: ${fmt(s.seated.stressIndex, 1)} | Artifacts: ${fmt(s.seated.artPct, 1)}%`);
+    const appendPosBlock = (label, m) => {
+      if (!m) return;
+      lines.push(`${label}: PNS ${fmt(m.pnsIndex, 2)} | SNS ${fmt(m.snsIndex, 2)} | MeanRR ${fmt(m.meanRr, 1)} ms | SDNN ${fmt(m.sdnn, 1)} ms | MeanHR ${fmt(m.hr, 1)} +/- ${fmt(m.stdHr, 1)} bpm (Min ${fmt(m.minHr, 1)} / Max ${fmt(m.maxHr, 1)})`);
+      lines.push(`  RMSSD ${fmt(m.rmssd, 1)} ms | NN50 ${m.nn50 ?? "--"} (${fmt(m.pnn50, 1)}%) | HTI ${fmt(m.hti, 2)} | TINN ${fmt(m.tinn, 1)} ms | SI ${fmt(m.stressIndex, 1)} | Art ${fmt(m.artPct, 1)}%`);
+      if (m.spectral) {
+        const sp = m.spectral;
+        lines.push(`  Welch VLF: ${fmt(sp.vlfPeakHz, 3)} Hz | ${fmt(sp.vlf, 0)} ms2 | log ${fmt(sp.vlfLog, 2)} | ${fmt(sp.vlfPct, 1)}%`);
+        lines.push(`  Welch LF:  ${fmt(sp.lfPeakHz, 3)} Hz | ${fmt(sp.lf, 0)} ms2 | log ${fmt(sp.lfLog, 2)} | ${fmt(sp.lfPct, 1)}% | ${fmt(sp.lfNu, 1)} nu`);
+        lines.push(`  Welch HF:  ${fmt(sp.hfPeakHz, 3)} Hz | ${fmt(sp.hf, 0)} ms2 | log ${fmt(sp.hfLog, 2)} | ${fmt(sp.hfPct, 1)}% | ${fmt(sp.hfNu, 1)} nu`);
+        lines.push(`  Total Power: ${fmt(sp.totalPower, 0)} ms2 | LF/HF: ${fmt(sp.lfHf, 2)}`);
+      }
+    };
+
+    if (s.proto === "seated") {
+      appendPosBlock("SEATED", s.seated);
     } else {
-      const sup = s.supine, std = s.stand;
-      lines.push(`SUPINE (4 min): HR ${fmt(sup?.hr, 1)} bpm | Score ${fmt(sup?.hrvScore, 0)} | ln(rMSSD) ${fmt(sup?.lnRmssd, 3)} | rMSSD ${fmt(sup?.rmssd, 1)} ms | SDNN ${fmt(sup?.sdnn, 1)} ms | pNN50 ${fmt(sup?.pnn50, 1)}% | HTI ${fmt(sup?.hti, 1)} | SI ${fmt(sup?.stressIndex, 1)} | Art ${fmt(sup?.artPct, 1)}%`);
-      if (sup?.spectral) {
-        lines.push(`SUPINE SPECTRAL: TP ${fmt(sup.spectral.totalPower, 0)} ms2 | LF ${fmt(sup.spectral.lf, 0)} ms2 (${fmt(sup.spectral.lfNu, 1)} nu) | HF ${fmt(sup.spectral.hf, 0)} ms2 (${fmt(sup.spectral.hfNu, 1)} nu) | LF/HF ${fmt(sup.spectral.lfHf, 2)}`);
-      }
-      lines.push(`STAND (4 min):  HR ${fmt(std?.hr, 1)} bpm (Peak ${fmt(s.hrPeak, 1)}, Delta ${fmt(s.deltaHr, 1)}) | Score ${fmt(std?.hrvScore, 0)} | ln(rMSSD) ${fmt(std?.lnRmssd, 3)} | rMSSD ${fmt(std?.rmssd, 1)} ms | SDNN ${fmt(std?.sdnn, 1)} ms | pNN50 ${fmt(std?.pnn50, 1)}% | HTI ${fmt(std?.hti, 1)} | SI ${fmt(std?.stressIndex, 1)} | Art ${fmt(std?.artPct, 1)}%`);
-      if (std?.spectral) {
-        lines.push(`STAND SPECTRAL:  TP ${fmt(std.spectral.totalPower, 0)} ms2 | LF ${fmt(std.spectral.lf, 0)} ms2 (${fmt(std.spectral.lfNu, 1)} nu) | HF ${fmt(std.spectral.hf, 0)} ms2 (${fmt(std.spectral.hfNu, 1)} nu) | LF/HF ${fmt(std.spectral.lfHf, 2)}`);
-      }
+      appendPosBlock("SUPINE (4 min)", s.supine);
+      appendPosBlock("STAND (4 min)", s.stand);
+      if (s.hrPeak !== null) lines.push(`Stand Peak HR (3-beat): ${fmt(s.hrPeak, 1)} bpm | Delta HR: ${fmt(s.deltaHr, 1)} bpm`);
     }
 
     if (ch.valid) {
       const rollSummary = ch.roll7Mean !== null ? `, 7d=${fmt(ch.roll7Mean, 2)} (CV ${fmt(ch.roll7Cv, 1)}%)` : "";
       lines.push(``);
-      lines.push(`TRAINING PRESCRIPTION (${ch.blockLabel} ${ch.sessLabel} | ${ch.sourceKey} ln=${fmt(ch.ln, 2)}, mu=${fmt(ch.mu, 2)}, SD=${fmt(ch.sd, 2)}, z=${fmt(ch.rawZ, 2)}${rollSummary}):`);
+      lines.push(`TRAINING PRESCRIPTION (${ch.blockLabel} ${ch.sessLabel} | ${ch.sourceKey} ln=${fmt(ch.ln, 2)}, z=${fmt(ch.rawZ, 2)}${rollSummary}):`);
       lines.push(`Model 3 (SWC Tier — ${ch.m3.tier}): Run ${ch.m3.run} | Bike ${ch.m3.bike} | Swim ${ch.m3.swim}`);
-      if (ch.overrideNote) lines.push(`Note: ${ch.overrideNote}`);
       lines.push(`Model 2 (Z-Score ${fmt(ch.mult, 2)}x): Run ${fmt(ch.m2.run, 1)} km | Bike ${fmt(ch.m2.bike, 1)} km | Swim ${fmt(ch.m2.swim, 1)} km`);
       lines.push(`Model 1 (Direct): Run ${fmt(ch.m1.run, 1)} km | Bike ${fmt(ch.m1.bike, 1)} km | Swim ${fmt(ch.m1.swim, 1)} km`);
     }
@@ -2371,16 +2941,52 @@
     return { subject, body: lines.join("\r\n") };
   }
 
-  // --- Results Rendering ---
+  // --- Results Rendering (Extendable Sections 1, 2, 3) ---
+  function renderSpectralTableForPosition(title, sp) {
+    if (!sp) {
+      return `<div class="small" style="margin:6px 0;"><strong>${title}:</strong> Requires &ge;2 min steady-state data for Welch PSD.</div>`;
+    }
+    return `
+      <table class="idx-table" style="margin-bottom:10px;">
+        <thead>
+          <tr>
+            <th>${title}</th>
+            <th>Peak (Hz)</th>
+            <th>Power (ms&sup2;)</th>
+            <th>Log (ln)</th>
+            <th>Power (%)</th>
+            <th>Power (n.u.)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>VLF</td><td>${fmt(sp.vlfPeakHz, 3)}</td><td>${fmt(sp.vlf, 1)}</td><td>${fmt(sp.vlfLog, 2)}</td><td>${fmt(sp.vlfPct, 1)}%</td><td>--</td></tr>
+          <tr><td>LF</td><td>${fmt(sp.lfPeakHz, 3)}</td><td>${fmt(sp.lf, 1)}</td><td>${fmt(sp.lfLog, 2)}</td><td>${fmt(sp.lfPct, 1)}%</td><td>${fmt(sp.lfNu, 1)}</td></tr>
+          <tr><td>HF</td><td>${fmt(sp.hfPeakHz, 3)}</td><td>${fmt(sp.hf, 1)}</td><td>${fmt(sp.hfLog, 2)}</td><td>${fmt(sp.hfPct, 1)}%</td><td>${fmt(sp.hfNu, 1)}</td></tr>
+          <tr><td>Total / LF:HF</td><td>--</td><td>${fmt(sp.totalPower, 1)}</td><td>--</td><td>100.0%</td><td>${fmt(sp.lfHf, 2)}</td></tr>
+        </tbody>
+      </table>
+    `;
+  }
+
   function renderResults(session) {
-    resultsCard.classList.remove("hidden");
+    timeDetails.classList.remove("hidden");
+    spectralDetails.classList.remove("hidden");
+    challengeDetails.classList.remove("hidden");
     exportCard.classList.remove("hidden");
-    sessionDateLabel.textContent = new Date(session.dateIso).toLocaleString();
+
+    const names = getSessionFilenames(session);
+    sessionDateLabel.textContent = `${localDateDmyStr(session.dateIso)} ${localTimeMsStr(session.dateIso).slice(0, 8)}`;
+    fileNamesPreview.innerHTML = `Files: <code>${names.rr}</code> &middot; <code>${names.summary}</code>`;
     baselineLineBox.value = buildBaselineLine(session);
     exportStatus.textContent = "";
 
     const s = session.summary;
     const primary = s.proto === "seated" ? s.seated : s.supine;
+
+    timeSummaryBadge.textContent = primary
+      ? `RMSSD ${fmt(primary.rmssd, 1)} ms`
+      : "--";
+    timeSummaryBadge.className = primary ? "badge ok" : "badge";
 
     if (primary) {
       heroScoreBox.classList.remove("hidden");
@@ -2389,7 +2995,7 @@
       heroScoreBox.innerHTML = `
         <div>
           <div style="font-weight:700; font-size:0.95rem;">${label}</div>
-          <div class="small">ln(rMSSD): ${fmt(primary.lnRmssd, 2)} · rMSSD: ${fmt(primary.rmssd, 1)} ms${standTag}</div>
+          <div class="small">ln(rMSSD): ${fmt(primary.lnRmssd, 2)} · PNS: ${fmt(primary.pnsIndex, 2)} · SNS: ${fmt(primary.snsIndex, 2)}${standTag}</div>
         </div>
         <div class="big">${fmt(primary.hrvScore, 0)}</div>
       `;
@@ -2401,53 +3007,68 @@
     if (s.proto === "seated") {
       if (s.seated) maxArt = s.seated.artPct;
       const m = s.seated;
-      const items = [
-        ["Mean HR", `${fmt(m?.hr, 1)} bpm`],
-        ["ln(rMSSD)", fmt(m?.lnRmssd, 2)],
-        ["rMSSD", `${fmt(m?.rmssd, 1)} ms`],
-        ["SDNN", `${fmt(m?.sdnn, 1)} ms`],
-        ["pNN50", `${fmt(m?.pnn50, 1)}%`],
-        ["HRV Index (HTI)", fmt(m?.hti, 1)],
+      const rows = [
+        ["PNS Index", fmt(m?.pnsIndex, 2)],
+        ["SNS Index", fmt(m?.snsIndex, 2)],
+        ["Mean RR (ms)", fmt(m?.meanRr, 1)],
+        ["SDNN (ms)", fmt(m?.sdnn, 1)],
+        ["Mean HR (bpm)", fmt(m?.hr, 1)],
+        ["STD HR (bpm)", fmt(m?.stdHr, 2)],
+        ["Min HR (bpm)", fmt(m?.minHr, 1)],
+        ["Max HR (bpm)", fmt(m?.maxHr, 1)],
+        ["RMSSD (ms)", fmt(m?.rmssd, 1)],
+        ["NNxx (NN50)", m?.nn50 !== undefined ? String(m.nn50) : "--"],
+        ["pNNxx (pNN50 %)", `${fmt(m?.pnn50, 1)}%`],
+        ["HRV Triangular Index", fmt(m?.hti, 2)],
+        ["TINN (ms)", fmt(m?.tinn, 1)],
         ["Stress Index (√SI)", fmt(m?.stressIndex, 1)],
-        ["Artifact Rate", `${fmt(m?.artPct, 1)}%`]
+        ["Artifacts (%)", `${fmt(m?.artPct, 1)}%`]
       ];
-      metricsContainer.innerHTML = `<div class="metrics-grid">${
-        items.map(([k, v]) => `<div class="metric-item"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")
-      }</div>`;
+      metricsContainer.innerHTML = `
+        <table class="idx-table">
+          <thead><tr><th>Metric</th><th>Seated</th></tr></thead>
+          <tbody>${rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</tbody>
+        </table>
+      `;
+      spectralContainer.innerHTML = renderSpectralTableForPosition("Seated (Welch)", m?.spectral);
+      spectralSummaryBadge.textContent = m?.spectral ? `LF/HF ${fmt(m.spectral.lfHf, 2)}` : "1 min (N/A)";
+      spectralGraphsWrap.classList.add("hidden");
     } else {
       if (s.supine) maxArt = Math.max(maxArt, s.supine.artPct);
       if (s.stand) maxArt = Math.max(maxArt, s.stand.artPct);
 
       const sup = s.supine, std = s.stand;
-      const spSup = sup?.spectral, spStd = std?.spectral;
       const deltaFmt = (a, b, d = 1) =>
         a !== null && a !== undefined && b !== null && b !== undefined && !Number.isNaN(a) && !Number.isNaN(b)
           ? `${(b - a) >= 0 ? "+" : ""}${fmt(b - a, d)}`
           : "--";
 
       const rows = [
-        { section: "Time-Domain & Geometric (4 min windows)" },
-        ["Mean HR (bpm)", fmt(sup?.hr, 1), fmt(std?.hr, 1), deltaFmt(sup?.hr, std?.hr, 1)],
-        ["Stand Peak HR", "--", fmt(s.hrPeak, 1), "--"],
-        ["HRV Score (0–100)", fmt(sup?.hrvScore, 0), fmt(std?.hrvScore, 0), deltaFmt(sup?.hrvScore, std?.hrvScore, 0)],
-        ["ln(rMSSD)", fmt(sup?.lnRmssd, 2), fmt(std?.lnRmssd, 2), deltaFmt(sup?.lnRmssd, std?.lnRmssd, 2)],
-        ["rMSSD (ms)", fmt(sup?.rmssd, 1), fmt(std?.rmssd, 1), deltaFmt(sup?.rmssd, std?.rmssd, 1)],
-        ["SDNN (ms)", fmt(sup?.sdnn, 1), fmt(std?.sdnn, 1), deltaFmt(sup?.sdnn, std?.sdnn, 1)],
-        ["pNN50 (%)", fmt(sup?.pnn50, 1), fmt(std?.pnn50, 1), "--"],
-        ["HRV Index (HTI)", fmt(sup?.hti, 1), fmt(std?.hti, 1), "--"],
+        { section: "Autonomic Balance" },
+        ["PNS Index", fmt(sup?.pnsIndex, 2), fmt(std?.pnsIndex, 2), deltaFmt(sup?.pnsIndex, std?.pnsIndex, 2)],
+        ["SNS Index", fmt(sup?.snsIndex, 2), fmt(std?.snsIndex, 2), deltaFmt(sup?.snsIndex, std?.snsIndex, 2)],
         ["Stress Index (√SI)", fmt(sup?.stressIndex, 1), fmt(std?.stressIndex, 1), deltaFmt(sup?.stressIndex, std?.stressIndex, 1)],
-        ["Artifacts (%)", `${fmt(sup?.artPct, 1)}%`, `${fmt(std?.artPct, 1)}%`, "--"],
-        { section: "Frequency-Domain / Spectral (Welch PSD)" },
-        ["Total Power (ms²)", fmt(spSup?.totalPower, 0), fmt(spStd?.totalPower, 0), "--"],
-        ["LF Power (ms²)", fmt(spSup?.lf, 0), fmt(spStd?.lf, 0), "--"],
-        ["HF Power (ms²)", fmt(spSup?.hf, 0), fmt(spStd?.hf, 0), "--"],
-        ["LF / HF Ratio", fmt(spSup?.lfHf, 2), fmt(spStd?.lfHf, 2), deltaFmt(spSup?.lfHf, spStd?.lfHf, 2)],
-        ["LF / HF (n.u. %)", spSup ? `${fmt(spSup.lfNu, 0)} / ${fmt(spSup.hfNu, 0)}` : "--", spStd ? `${fmt(spStd.lfNu, 0)} / ${fmt(spStd.hfNu, 0)}` : "--", "--"]
+        { section: "Time-Domain (4 min Supine / 4 min Stand)" },
+        ["Mean RR (ms)", fmt(sup?.meanRr, 1), fmt(std?.meanRr, 1), deltaFmt(sup?.meanRr, std?.meanRr, 1)],
+        ["SDNN (ms)", fmt(sup?.sdnn, 1), fmt(std?.sdnn, 1), deltaFmt(sup?.sdnn, std?.sdnn, 1)],
+        ["Mean HR (bpm)", fmt(sup?.hr, 1), fmt(std?.hr, 1), deltaFmt(sup?.hr, std?.hr, 1)],
+        ["STD HR (bpm)", fmt(sup?.stdHr, 2), fmt(std?.stdHr, 2), deltaFmt(sup?.stdHr, std?.stdHr, 2)],
+        ["Min HR (bpm)", fmt(sup?.minHr, 1), fmt(std?.minHr, 1), "--"],
+        ["Max HR (bpm)", fmt(sup?.maxHr, 1), fmt(std?.maxHr, 1), "--"],
+        ["Stand Peak HR (3-beat)", "--", fmt(s.hrPeak, 1), "--"],
+        ["RMSSD (ms)", fmt(sup?.rmssd, 1), fmt(std?.rmssd, 1), deltaFmt(sup?.rmssd, std?.rmssd, 1)],
+        ["ln(rMSSD)", fmt(sup?.lnRmssd, 2), fmt(std?.lnRmssd, 2), deltaFmt(sup?.lnRmssd, std?.lnRmssd, 2)],
+        ["NNxx (NN50)", sup?.nn50 !== undefined ? String(sup.nn50) : "--", std?.nn50 !== undefined ? String(std.nn50) : "--", "--"],
+        ["pNNxx (pNN50 %)", `${fmt(sup?.pnn50, 1)}%`, `${fmt(std?.pnn50, 1)}%`, "--"],
+        { section: "Geometric & Quality" },
+        ["HRV Triangular Index", fmt(sup?.hti, 2), fmt(std?.hti, 2), deltaFmt(sup?.hti, std?.hti, 2)],
+        ["TINN (ms)", fmt(sup?.tinn, 1), fmt(std?.tinn, 1), deltaFmt(sup?.tinn, std?.tinn, 1)],
+        ["Artifacts (%)", `${fmt(sup?.artPct, 1)}%`, `${fmt(std?.artPct, 1)}%`, "--"]
       ];
 
       metricsContainer.innerHTML = `
         <table class="idx-table">
-          <thead><tr><th>Metric</th><th>Supine</th><th>Stand</th><th>Delta</th></tr></thead>
+          <thead><tr><th>Metric</th><th>Supine 4m</th><th>Stand 4m</th><th>Delta</th></tr></thead>
           <tbody>${rows.map((r) =>
             r.section
               ? `<tr class="section-row"><td colspan="4">${r.section}</td></tr>`
@@ -2455,6 +3076,24 @@
           ).join("")}</tbody>
         </table>
       `;
+
+      // Extendable Part 2: Frequency-Domain Tables + Bar Graphs
+      spectralContainer.innerHTML =
+        renderSpectralTableForPosition("Supine 4m (Welch)", sup?.spectral) +
+        renderSpectralTableForPosition("Stand 4m (Welch)", std?.spectral);
+
+      const spSup = sup?.spectral, spStd = std?.spectral;
+      if (spSup || spStd) {
+        spectralSummaryBadge.textContent = `LF/HF ${fmt(spSup?.lfHf, 2)} → ${fmt(spStd?.lfHf, 2)}`;
+        spectralSummaryBadge.className = "badge ok";
+      } else {
+        spectralSummaryBadge.textContent = "Need ≥2m";
+        spectralSummaryBadge.className = "badge warn";
+      }
+
+      if (spectralDetails.open) {
+        requestAnimationFrame(() => drawSpectralCharts(session));
+      }
     }
 
     if (maxArt > 5) {
@@ -2509,9 +3148,9 @@
     list.slice(0, 20).forEach((sess) => {
       const div = document.createElement("div");
       div.className = "history-item";
-      const d = localDateStr(sess.dateIso);
+      const d = localDateDmyStr(sess.dateIso);
       const primary = sess.protocol === "seated" ? sess.summary?.seated : sess.summary?.supine;
-      div.innerHTML = `<span><strong>${d}</strong> · ${sess.protocol} · Score: ${fmt(primary?.hrvScore, 0)} (ln ${fmt(primary?.lnRmssd, 2)})</span>`;
+      div.innerHTML = `<span><strong>${d}</strong> · ${sess.protocol} · RMSSD ${fmt(primary?.rmssd, 1)} ms (ln ${fmt(primary?.lnRmssd, 2)})</span>`;
       const btn = document.createElement("button");
       btn.textContent = "Load";
       btn.style.cssText = "width:auto; min-height:30px; padding:4px 12px; font-size:0.8rem;";
@@ -2541,6 +3180,13 @@
   modeRrBtn.onclick = () => { graphMetric = "rr"; savePrefs(); updateGraphToggleUI(); };
   modeHrBtn.onclick = () => { graphMetric = "hr"; savePrefs(); updateGraphToggleUI(); };
 
+  // Re-render spectral bar charts immediately whenever the extendable section opens
+  spectralDetails.addEventListener("toggle", () => {
+    if (spectralDetails.open && latestSession) {
+      requestAnimationFrame(() => drawSpectralCharts(latestSession));
+    }
+  });
+
   srcSupineBtn.onclick = () => { challengeSource = "supine"; if (latestSession) renderChallengeModels(latestSession); };
   srcStandBtn.onclick = () => { challengeSource = "stand"; if (latestSession) renderChallengeModels(latestSession); };
 
@@ -2565,7 +3211,10 @@
 
   syncDriveBtn.onclick = fetchDriveBaselines;
   saveDriveNowBtn.onclick = () => latestSession && saveSessionToGoogleDrive(latestSession, false);
-  window.addEventListener("resize", drawLiveGraph);
+  window.addEventListener("resize", () => {
+    drawLiveGraph();
+    if (latestSession && spectralDetails.open) drawSpectralCharts(latestSession);
+  });
 
   connectBtn.onclick = () => connectBLE(false);
   connectAllBtn.onclick = () => connectBLE(true);
