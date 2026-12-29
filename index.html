@@ -256,20 +256,6 @@
       color: var(--green);
       font-variant-numeric: tabular-nums;
     }
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin: 10px 0;
-    }
-    .metric-item {
-      background: #0d1117;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-    }
-    .metric-item .k { font-size: 0.74rem; color: var(--muted); }
-    .metric-item .v { font-size: 1.12rem; font-weight: 700; font-variant-numeric: tabular-nums; }
     .table-scroll {
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
@@ -303,7 +289,7 @@
       padding-top: 11px;
     }
 
-    /* Challenge Models & Sync Panels */
+    /* Weekly Models & Sync Panels */
     .sub-panel {
       background: #0d1117;
       border: 1px solid var(--border);
@@ -359,12 +345,13 @@
       background: #161b22;
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 7px 4px;
+      padding: 8px 5px;
     }
-    .dist-pill .sport { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; }
-    .dist-pill .km { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 1px; }
-    .dist-pill .sub { font-size: 0.67rem; color: var(--muted); margin-top: 2px; }
-    .dist-pill.dim { opacity: 0.42; }
+    .dist-pill .sport { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .dist-pill .km { font-size: 1.08rem; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; color: var(--text); }
+    .dist-pill .km-done { color: var(--green); }
+    .dist-pill .sub { font-size: 0.68rem; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .dist-pill .sub2 { font-size: 0.65rem; color: #79c0ff; margin-top: 2px; font-variant-numeric: tabular-nums; }
     .tier-red { border-color: rgba(248,81,73,0.6); background: rgba(248,81,73,0.08); }
     .tier-red .model-tag { background: rgba(248,81,73,0.2); color: var(--red); }
     .tier-amber { border-color: rgba(210,153,34,0.6); background: rgba(210,153,34,0.08); }
@@ -380,6 +367,15 @@
       padding: 8px 10px;
       font-size: 0.82rem;
       color: var(--amber);
+      margin-bottom: 10px;
+    }
+    .week-meta-box {
+      background: rgba(56,139,253,0.08);
+      border: 1px solid rgba(56,139,253,0.3);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      color: #c9d1d9;
       margin-bottom: 10px;
     }
     .override-pill {
@@ -501,7 +497,7 @@
         <input id="driveTokenInput" type="password" autocomplete="current-password" placeholder="Your secret passphrase" />
       </div>
       <div style="display:flex; align-items:flex-end;">
-        <button id="syncDriveBtn" type="button" style="width:auto; min-height:38px; padding:6px 12px; font-size:0.84rem;">Sync Baselines</button>
+        <button id="syncDriveBtn" type="button" style="width:auto; min-height:38px; padding:6px 12px; font-size:0.84rem;">Sync Drive</button>
       </div>
     </div>
 
@@ -510,7 +506,7 @@
       <span>Auto-save <code>_rr.csv</code>, <code>_summary.csv</code> &amp; update <code>baselines.csv</code></span>
     </label>
     <div id="driveStatus" class="small" style="margin-top:6px;">
-      Enter your name and secret passphrase to connect to your private Google Drive folder.
+      Syncs <code>baselines.csv</code> and <code>weekly_distances.csv</code> from your private Google Drive folder.
     </div>
   </div>
 
@@ -573,12 +569,12 @@
     </div>
   </details>
 
-  <!-- EXTENDABLE PART 3: Training Distance Models -->
+  <!-- EXTENDABLE PART 3: Weekly Training Distance Models (Monday -> Sunday) -->
   <details id="challengeDetails" class="card accordion hidden">
     <summary>
       <span class="acc-left">
         <span class="acc-chevron">&#9654;</span>
-        <span class="acc-title">Training Distance Models</span>
+        <span class="acc-title">Weekly Distance Models (Mon &rarr; Sun)</span>
       </span>
       <span id="modelsSummaryBadge" class="badge">--</span>
     </summary>
@@ -592,47 +588,71 @@
       </div>
 
       <div class="sub-panel">
-        <label for="modelSelect">Distance Model</label>
-        <select id="modelSelect" class="compact">
-          <option value="model3">Model 3: SWC Tier + Sport Selector (Recommended)</option>
-          <option value="model2">Model 2: Z-Score Auto-Regulator</option>
-          <option value="model1">Model 1: Anchored Direct Formula</option>
-          <option value="all">Compare All 3 Models</option>
-        </select>
-
-        <div class="param-grid-2">
+        <div class="param-grid-2" style="margin-top:0;">
           <div>
-            <label for="blockPresetSelect">Training Focus</label>
-            <select id="blockPresetSelect" class="compact">
-              <option value="ironman">Ironman Build</option>
-              <option value="marathon">Marathon Build</option>
+            <label for="modelSelect">Distance Model</label>
+            <select id="modelSelect" class="compact">
+              <option value="model3">Model 3: SWC Tier (Rec.)</option>
+              <option value="model2">Model 2: Z-Score Curve</option>
+              <option value="model1">Model 1: Direct Formula</option>
+              <option value="all">Compare All 3</option>
             </select>
           </div>
           <div>
-            <label>Session Type</label>
-            <div class="segmented full" role="group" aria-label="Session length">
-              <button id="sessWeekdayBtn" class="active-rr" type="button">Weekday</button>
-              <button id="sessWeekendBtn" type="button">Weekend Long</button>
-            </div>
+            <label for="blockPresetSelect">Weekly Baseline</label>
+            <select id="blockPresetSelect" class="compact">
+              <option value="personal">Personal Build (Drive Mean)</option>
+              <option value="ironman">Ironman Build (Weekly)</option>
+              <option value="marathon">Marathon Build (Weekly)</option>
+            </select>
           </div>
         </div>
 
-        <div class="param-grid-3">
+        <label class="check-row" style="margin-top:8px;">
+          <input id="lastRowCurrentChk" type="checkbox" />
+          <span>Last row of <code>weekly_distances.csv</code> is this week (in progress)</span>
+        </label>
+        <div id="personalMeanNote" class="small" style="margin-top:4px;"></div>
+
+        <!-- Weekly Base Targets (Swim, Bike, Run) -->
+        <div style="margin-top:10px; font-size:0.74rem; font-weight:700; color:#79c0ff; text-transform:uppercase; letter-spacing:0.03em;">
+          Weekly Base Distance (km / week)
+        </div>
+        <div class="param-grid-3" style="margin-top:4px;">
           <div>
-            <label for="baseRunInput">Base Run (km)</label>
-            <input id="baseRunInput" type="number" step="0.5" min="2" value="12" />
+            <label for="baseSwimInput">Base Swim</label>
+            <input id="baseSwimInput" type="number" step="0.1" min="0" value="9.0" />
           </div>
           <div>
-            <label for="baseBikeInput">Base Bike (km)</label>
-            <input id="baseBikeInput" type="number" step="1" min="10" value="55" />
+            <label for="baseBikeInput">Base Bike</label>
+            <input id="baseBikeInput" type="number" step="0.5" min="0" value="240" />
           </div>
           <div>
-            <label for="baseSwimInput">Base Swim (km)</label>
-            <input id="baseSwimInput" type="number" step="0.1" min="0.5" value="3.0" />
+            <label for="baseRunInput">Base Run</label>
+            <input id="baseRunInput" type="number" step="0.5" min="0" value="50" />
           </div>
         </div>
 
-        <label for="baselineModeSelect">Baseline Source (Models 2 &amp; 3)</label>
+        <!-- Already Done Since Monday -->
+        <div style="margin-top:10px; font-size:0.74rem; font-weight:700; color:var(--green); text-transform:uppercase; letter-spacing:0.03em;">
+          Already Done Since Monday (km)
+        </div>
+        <div class="param-grid-3" style="margin-top:4px;">
+          <div>
+            <label for="doneSwimInput">Done Swim</label>
+            <input id="doneSwimInput" type="number" step="0.1" min="0" value="0" />
+          </div>
+          <div>
+            <label for="doneBikeInput">Done Bike</label>
+            <input id="doneBikeInput" type="number" step="0.1" min="0" value="0" />
+          </div>
+          <div>
+            <label for="doneRunInput">Done Run</label>
+            <input id="doneRunInput" type="number" step="0.1" min="0" value="0" />
+          </div>
+        </div>
+
+        <label for="baselineModeSelect" style="margin-top:8px;">HRV Baseline Source (Models 2 &amp; 3)</label>
         <select id="baselineModeSelect" class="compact">
           <option value="auto">Auto (Google Drive + Local if &ge;3, else Test)</option>
           <option value="drive">Google Drive baselines.csv Only (fallback to Test if &lt;3)</option>
@@ -652,6 +672,7 @@
         <div id="baselineStatusNote" class="small" style="margin-top:6px;"></div>
       </div>
 
+      <div id="weeklyHrvMetaBox" class="week-meta-box hidden"></div>
       <div id="challengeGuardrail" class="guardrail-box hidden"></div>
       <div id="challengeModelsOut"></div>
     </div>
@@ -693,7 +714,7 @@
   const HR_SERVICE_UUID = 0x180D;
   const HR_MEASUREMENT_UUID = 0x2A37;
   const STORAGE_KEY = "morning_hrv_sessions_v2";
-  const PREFS_KEY = "morning_hrv_prefs_v3";
+  const PREFS_KEY = "morning_hrv_prefs_v4";
   const GRAPH_WINDOW_SEC = 60;
 
   // Full-Spectrum Lab Orthostatic timings (Bourdillon et al., 2017; Schmitt & Millet)
@@ -703,17 +724,11 @@
   const LAB_STAND_SETTLE_S = 60;    // 5:00 - 6:00 (1 min standing stabilization)
   const LAB_STAND_ANALYZE_S = 240;  // 6:00 - 10:00 (4 min standing analysis)
 
-  const TRAINING_PRESETS = {
-    ironman: {
-      label: "Ironman",
-      weekday: { run: 12, bike: 55, swim: 3.0 },
-      weekend: { run: 24, bike: 120, swim: 3.8 }
-    },
-    marathon: {
-      label: "Marathon",
-      weekday: { run: 12, bike: 50, swim: 2.5 },
-      weekend: { run: 24, bike: 90, swim: 3.0 }
-    }
+  // Weekly Base Distance Presets (Monday -> Sunday)
+  const WEEKLY_PRESETS = {
+    personal: { label: "Personal Build", swim: null, bike: null, run: null },
+    ironman:  { label: "Ironman Build",  swim: 9.0,  bike: 240,  run: 50 },
+    marathon: { label: "Marathon Build", swim: 3.0,  bike: 70,   run: 65 }
   };
 
   // State
@@ -737,14 +752,19 @@
   let driveToken = "";
   let autoSaveDrive = true;
   let driveBaselines = [];
+  let weeklyDistancesRows = []; // Parsed rows from weekly_distances.csv
 
   let challengePrefs = {
     selectedModel: "model3",
-    trainingBlock: "ironman",
-    sessionType: "weekday",
-    baseRun: 12,
-    baseBike: 55,
-    baseSwim: 3.0,
+    trainingBlock: "personal", // "personal" | "ironman" | "marathon"
+    lastRowIsCurrentWeek: false,
+    baseSwim: 9.0,
+    baseBike: 240,
+    baseRun: 50,
+    doneWeekKey: "",
+    doneSwim: 0,
+    doneBike: 0,
+    doneRun: 0,
     baselineMode: "auto",
     manualMu: 4.30,
     manualSd: 0.25
@@ -815,15 +835,19 @@
   const challengeSubtitle = $("challengeSubtitle");
   const modelSelect = $("modelSelect");
   const blockPresetSelect = $("blockPresetSelect");
-  const sessWeekdayBtn = $("sessWeekdayBtn");
-  const sessWeekendBtn = $("sessWeekendBtn");
-  const baseRunInput = $("baseRunInput");
-  const baseBikeInput = $("baseBikeInput");
+  const lastRowCurrentChk = $("lastRowCurrentChk");
+  const personalMeanNote = $("personalMeanNote");
   const baseSwimInput = $("baseSwimInput");
+  const baseBikeInput = $("baseBikeInput");
+  const baseRunInput = $("baseRunInput");
+  const doneSwimInput = $("doneSwimInput");
+  const doneBikeInput = $("doneBikeInput");
+  const doneRunInput = $("doneRunInput");
   const baselineModeSelect = $("baselineModeSelect");
   const manualMuInput = $("manualMuInput");
   const manualSdInput = $("manualSdInput");
   const baselineStatusNote = $("baselineStatusNote");
+  const weeklyHrvMetaBox = $("weeklyHrvMetaBox");
   const challengeGuardrail = $("challengeGuardrail");
   const challengeModelsOut = $("challengeModelsOut");
 
@@ -904,10 +928,8 @@
   }
 
   function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
-  function roundHalf(v) { return Math.round(v * 2) / 2; }
   function roundTenth(v) { return Math.round(v * 10) / 10; }
 
-  // YYYY-MM-DD (used for baselines.csv sorting and filenames)
   function localDateIsoStr(isoStr) {
     const dt = new Date(isoStr);
     const y = dt.getFullYear();
@@ -916,7 +938,6 @@
     return `${y}-${m}-${d}`;
   }
 
-  // DD/MM/YYYY (used inside _rr.csv and _summary.csv)
   function localDateDmyStr(isoStr) {
     const dt = new Date(isoStr);
     const d = String(dt.getDate()).padStart(2, "0");
@@ -925,7 +946,6 @@
     return `${d}/${m}/${y}`;
   }
 
-  // HH:MM:SS:mmm (used inside _rr.csv and _summary.csv)
   function localTimeMsStr(isoStr) {
     const dt = new Date(isoStr);
     const hh = String(dt.getHours()).padStart(2, "0");
@@ -935,7 +955,6 @@
     return `${hh}:${mm}:${ss}:${ms}`;
   }
 
-  // Safe filename timestamp: YYYY-MM-DD_HH-MM-SS
   function fileDateTimePrefix(isoStr) {
     const dt = new Date(isoStr);
     const y = dt.getFullYear();
@@ -947,48 +966,158 @@
     return `${y}-${mo}-${d}_${hh}-${mm}-${ss}`;
   }
 
-  // --- Preferences & Preset Loading ---
-  function applyPresetDefaults(block, sessionType) {
-    const p = (TRAINING_PRESETS[block] || TRAINING_PRESETS.ironman)[sessionType] || TRAINING_PRESETS.ironman.weekday;
+  // Monday -> Sunday week bounds for any ISO timestamp
+  function getWeekBoundsMonToSun(isoStr) {
+    const dt = new Date(isoStr);
+    const jsDay = dt.getDay(); // 0=Sun, 1=Mon..6=Sat
+    const dayIdxMon0 = jsDay === 0 ? 6 : jsDay - 1; // 0=Mon..6=Sun
+    const monDt = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - dayIdxMon0, 12, 0, 0);
+    const sunDt = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + (6 - dayIdxMon0), 12, 0, 0);
+    const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    return {
+      monIso: localDateIsoStr(monDt.toISOString()),
+      sunIso: localDateIsoStr(sunDt.toISOString()),
+      monDmy: localDateDmyStr(monDt.toISOString()).slice(0, 5),
+      sunDmy: localDateDmyStr(sunDt.toISOString()).slice(0, 5),
+      todayIso: localDateIsoStr(isoStr),
+      dayName: dayNames[dayIdxMon0],
+      dayIdxMon0,
+      daysLeft: 7 - dayIdxMon0 // Mon=7, Tue=6, ..., Sun=1
+    };
+  }
+
+  // --- Weekly Distances Parser & Personal Mean (Ignoring Empty and 0) ---
+  function splitCsvLineFlexible(line) {
+    if (line.includes(";")) {
+      return line.split(";").map((c) => c.trim().replace(/^["']|["']$/g, "").replace(",", "."));
+    }
+    if (line.includes("\t")) {
+      return line.split("\t").map((c) => c.trim().replace(/^["']|["']$/g, ""));
+    }
+    return line.split(",").map((c) => c.trim().replace(/^["']|["']$/g, ""));
+  }
+
+  function parsePositiveNum(str) {
+    if (str === undefined || str === null) return null;
+    const t = String(str).trim();
+    if (!t || t === "--" || t.toLowerCase() === "na") return null;
+    const n = Number(t);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  }
+
+  function parseWeeklyDistancesCsv(text) {
+    const rows = [];
+    String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/).forEach((raw) => {
+      const line = raw.trim();
+      if (!line || line.startsWith("#")) return;
+      const parts = splitCsvLineFlexible(line);
+      if (parts.length < 2) return;
+      if (/^week$/i.test(parts[0])) return;
+
+      rows.push({
+        week: parts[0],
+        swim: parsePositiveNum(parts[1]),
+        bike: parsePositiveNum(parts[2]),
+        run: parsePositiveNum(parts[3])
+      });
+    });
+    return rows;
+  }
+
+  // Strictly excludes empty, NaN, and 0 values per sport independently
+  function computePersonalWeeklyMeans() {
+    const excludeLast = Boolean(challengePrefs.lastRowIsCurrentWeek) && weeklyDistancesRows.length > 0;
+    const histRows = excludeLast ? weeklyDistancesRows.slice(0, -1) : weeklyDistancesRows;
+    const currentRow = excludeLast ? weeklyDistancesRows[weeklyDistancesRows.length - 1] : null;
+
+    const meanOf = (key) => {
+      const vals = histRows.map((r) => r[key]).filter((v) => typeof v === "number" && Number.isFinite(v) && v > 0);
+      if (!vals.length) return { mean: null, n: 0 };
+      const sum = vals.reduce((a, b) => a + b, 0);
+      return { mean: sum / vals.length, n: vals.length };
+    };
+
+    return {
+      totalRows: weeklyDistancesRows.length,
+      histRowsCount: histRows.length,
+      swim: meanOf("swim"),
+      bike: meanOf("bike"),
+      run: meanOf("run"),
+      currentRow
+    };
+  }
+
+  function syncWeeklyBaseFromBlock(block, silent = false) {
     challengePrefs.trainingBlock = block;
-    challengePrefs.sessionType = sessionType;
-    challengePrefs.baseRun = p.run;
-    challengePrefs.baseBike = p.bike;
-    challengePrefs.baseSwim = p.swim;
+    const stats = computePersonalWeeklyMeans();
 
-    baseRunInput.value = p.run;
-    baseBikeInput.value = p.bike;
-    baseSwimInput.value = p.swim;
-    updateSessionTypeUI();
-    savePrefs();
-    if (latestSession) renderChallengeModels(latestSession);
+    if (block === "personal") {
+      if (stats.histRowsCount > 0) {
+        challengePrefs.baseSwim = stats.swim.mean !== null ? roundTenth(stats.swim.mean) : 0;
+        challengePrefs.baseBike = stats.bike.mean !== null ? roundTenth(stats.bike.mean) : 0;
+        challengePrefs.baseRun = stats.run.mean !== null ? roundTenth(stats.run.mean) : 0;
+      }
+    } else {
+      const p = WEEKLY_PRESETS[block] || WEEKLY_PRESETS.ironman;
+      challengePrefs.baseSwim = p.swim;
+      challengePrefs.baseBike = p.bike;
+      challengePrefs.baseRun = p.run;
+    }
+
+    if (challengePrefs.lastRowIsCurrentWeek && stats.currentRow) {
+      challengePrefs.doneSwim = stats.currentRow.swim ?? 0;
+      challengePrefs.doneBike = stats.currentRow.bike ?? 0;
+      challengePrefs.doneRun = stats.currentRow.run ?? 0;
+      doneSwimInput.value = challengePrefs.doneSwim;
+      doneBikeInput.value = challengePrefs.doneBike;
+      doneRunInput.value = challengePrefs.doneRun;
+    }
+
+    baseSwimInput.value = challengePrefs.baseSwim;
+    baseBikeInput.value = challengePrefs.baseBike;
+    baseRunInput.value = challengePrefs.baseRun;
+
+    updatePersonalMeanNote(stats);
+    if (!silent) {
+      savePrefs();
+      if (latestSession) renderChallengeModels(latestSession);
+    }
   }
 
-  function updateSessionTypeUI() {
-    sessWeekdayBtn.className = challengePrefs.sessionType === "weekday" ? "active-rr" : "";
-    sessWeekendBtn.className = challengePrefs.sessionType === "weekend" ? "active-rr" : "";
+  function updatePersonalMeanNote(stats) {
+    if (!stats.totalRows) {
+      personalMeanNote.textContent = "weekly_distances.csv has 0 rows yet — add weekly rows in Drive (week,swim,bike,run) and tap Sync Drive.";
+      return;
+    }
+    const parts = [
+      `Swim ${stats.swim.mean !== null ? `${fmt(stats.swim.mean, 1)} km (n=${stats.swim.n})` : "--"}`,
+      `Bike ${stats.bike.mean !== null ? `${fmt(stats.bike.mean, 1)} km (n=${stats.bike.n})` : "--"}`,
+      `Run ${stats.run.mean !== null ? `${fmt(stats.run.mean, 1)} km (n=${stats.run.n})` : "--"}`
+    ];
+    const extra = stats.currentRow
+      ? ` · Week ${stats.currentRow.week} loaded as Done since Monday.`
+      : "";
+    personalMeanNote.textContent = `Drive weekly mean (excl. 0 & empty): ${parts.join(" · ")}${extra}`;
   }
 
+  // --- Preferences ---
   function loadPrefs() {
     try {
       const saved = JSON.parse(
         localStorage.getItem(PREFS_KEY) ||
-        localStorage.getItem("morning_hrv_prefs_v2") ||
+        localStorage.getItem("morning_hrv_prefs_v3") ||
         "{}"
       );
       if (["rr", "hr"].includes(saved.graphMetric)) graphMetric = saved.graphMetric;
       if (saved.challengePrefs) {
         const mode = saved.challengePrefs.baselineMode === "github" ? "drive" : saved.challengePrefs.baselineMode;
-        const merged = { ...challengePrefs, ...saved.challengePrefs, baselineMode: mode || "auto" };
-        if (!saved.challengePrefs.trainingBlock) {
-          merged.selectedModel = "model3";
-          merged.trainingBlock = "ironman";
-          merged.sessionType = "weekday";
-          merged.baseRun = 12;
-          merged.baseBike = 55;
-          merged.baseSwim = 3.0;
+        challengePrefs = { ...challengePrefs, ...saved.challengePrefs, baselineMode: mode || "auto" };
+        if (!saved.challengePrefs.doneWeekKey && saved.challengePrefs.baseBike === 55) {
+          challengePrefs.trainingBlock = "personal";
+          challengePrefs.baseSwim = 9.0;
+          challengePrefs.baseBike = 240;
+          challengePrefs.baseRun = 50;
         }
-        challengePrefs = merged;
       }
       if (typeof saved.mailTo === "string") mailTo = saved.mailTo;
       if (typeof saved.driveUserName === "string") driveUserName = saved.driveUserName.trim();
@@ -996,11 +1125,23 @@
       if (typeof saved.autoSaveDrive === "boolean") autoSaveDrive = saved.autoSaveDrive;
     } catch (_) {}
 
+    const curWeekKey = getWeekBoundsMonToSun(new Date().toISOString()).monIso;
+    if (challengePrefs.doneWeekKey !== curWeekKey) {
+      challengePrefs.doneWeekKey = curWeekKey;
+      challengePrefs.doneSwim = 0;
+      challengePrefs.doneBike = 0;
+      challengePrefs.doneRun = 0;
+    }
+
     modelSelect.value = challengePrefs.selectedModel || "model3";
-    blockPresetSelect.value = challengePrefs.trainingBlock || "ironman";
-    baseRunInput.value = challengePrefs.baseRun;
-    baseBikeInput.value = challengePrefs.baseBike;
+    blockPresetSelect.value = challengePrefs.trainingBlock || "personal";
+    lastRowCurrentChk.checked = Boolean(challengePrefs.lastRowIsCurrentWeek);
     baseSwimInput.value = challengePrefs.baseSwim;
+    baseBikeInput.value = challengePrefs.baseBike;
+    baseRunInput.value = challengePrefs.baseRun;
+    doneSwimInput.value = challengePrefs.doneSwim;
+    doneBikeInput.value = challengePrefs.doneBike;
+    doneRunInput.value = challengePrefs.doneRun;
     baselineModeSelect.value = challengePrefs.baselineMode;
     manualMuInput.value = challengePrefs.manualMu;
     manualSdInput.value = challengePrefs.manualSd;
@@ -1009,7 +1150,7 @@
     driveTokenInput.value = driveToken;
     autoSaveDriveChk.checked = autoSaveDrive;
 
-    updateSessionTypeUI();
+    updatePersonalMeanNote(computePersonalWeeklyMeans());
     updateGraphToggleUI();
   }
 
@@ -1109,7 +1250,7 @@
     }
   }
 
-  // --- Google Drive Apps Script Sync ---
+  // --- Google Drive Apps Script Sync (baselines.csv + weekly_distances.csv) ---
   function parseNumField(str) {
     if (str === undefined || str === null) return null;
     const t = String(str).trim();
@@ -1147,7 +1288,7 @@
     return records;
   }
 
-  async function fetchDriveBaselines() {
+  async function fetchDriveData() {
     driveUserName = (driveNameInput.value || "").trim();
     driveToken = (driveTokenInput.value || "").trim();
     savePrefs();
@@ -1159,6 +1300,7 @@
     const resolved = resolveDriveUrl(driveUserName);
     if (!resolved.ok) {
       driveBaselines = [];
+      weeklyDistancesRows = [];
       driveBadge.textContent = "Sign in to sync";
       driveBadge.className = "badge warn";
       driveStatus.textContent = resolved.error;
@@ -1166,9 +1308,10 @@
     }
     if (!driveToken) {
       driveBaselines = [];
+      weeklyDistancesRows = [];
       driveBadge.textContent = "Passphrase needed";
       driveBadge.className = "badge warn";
-      driveStatus.textContent = "Enter your secret passphrase and tap Sync Baselines.";
+      driveStatus.textContent = "Enter your secret passphrase and tap Sync Drive.";
       return;
     }
 
@@ -1183,13 +1326,18 @@
       if (!data.ok) throw new Error(data.error || "Apps Script returned error");
 
       driveBaselines = parseBaselinesCsv(data.baselinesCsv || "");
-      const validCount = driveBaselines.filter((r) => r.art_pct === null || r.art_pct <= 5).length;
+      weeklyDistancesRows = parseWeeklyDistancesCsv(data.weeklyDistancesCsv || "");
 
-      driveBadge.textContent = `${driveBaselines.length} days synced`;
+      const validDays = driveBaselines.filter((r) => r.art_pct === null || r.art_pct <= 5).length;
+      driveBadge.textContent = `${driveBaselines.length}d · ${weeklyDistancesRows.length}w`;
       driveBadge.className = "badge ok";
-      driveStatus.textContent = `Connected to Drive folder "${data.folderName || "Morning HRV"}" — ${driveBaselines.length} day(s) in baselines.csv (${validCount} clean ≤5% artifacts).`;
+      driveStatus.textContent = `Connected to "${data.folderName || "Morning HRV"}" — ${driveBaselines.length} HRV day(s) (${validDays} clean) & ${weeklyDistancesRows.length} weekly distance row(s).`;
+
+      syncWeeklyBaseFromBlock(challengePrefs.trainingBlock, true);
+      savePrefs();
     } catch (err) {
       driveBaselines = [];
+      weeklyDistancesRows = [];
       driveBadge.textContent = "Sync error";
       driveBadge.className = "badge warn";
       driveStatus.textContent = `Drive sync failed: ${err.message}. Check your name and passphrase.`;
@@ -1259,10 +1407,15 @@
 
       if (data.baselinesCsv) {
         driveBaselines = parseBaselinesCsv(data.baselinesCsv);
-        driveBadge.textContent = `${driveBaselines.length} days synced`;
-        driveBadge.className = "badge ok";
-        driveStatus.textContent = `Updated "${data.folderName || "Morning HRV"}" — ${data.baselineCount} day(s) in baselines.csv.`;
       }
+      if (data.weeklyDistancesCsv !== undefined) {
+        weeklyDistancesRows = parseWeeklyDistancesCsv(data.weeklyDistancesCsv);
+        syncWeeklyBaseFromBlock(challengePrefs.trainingBlock, true);
+      }
+
+      driveBadge.textContent = `${driveBaselines.length}d · ${weeklyDistancesRows.length}w`;
+      driveBadge.className = "badge ok";
+      driveStatus.textContent = `Updated "${data.folderName || "Morning HRV"}" — ${data.baselineCount} HRV day(s) & ${weeklyDistancesRows.length} week(s).`;
 
       const savedList = [data.savedRrCsv || data.savedCsv, data.savedSummaryCsv].filter(Boolean);
       const filesMsg = savedList.length ? savedList.join(" + ") : "files";
@@ -1475,7 +1628,6 @@
     const rawMax = forcedMax !== null && forcedMax > 0 ? forcedMax : Math.max(...validVals, 0.1);
     const yMax = rawMax * 1.18;
 
-    // Y-axis gridlines & ticks (0, 50%, 100%)
     c.font = "10px -apple-system, BlinkMacSystemFont, sans-serif";
     c.textBaseline = "middle";
     [0, 0.5, 1].forEach((frac) => {
@@ -1494,7 +1646,6 @@
       c.fillText(lbl, padL - 6, y);
     });
 
-    // Rotated Y-axis label
     c.save();
     c.translate(11, padT + plotH / 2);
     c.rotate(-Math.PI / 2);
@@ -1505,7 +1656,6 @@
     c.fillText(yAxisLabel, 0, 0);
     c.restore();
 
-    // Bars
     const slotW = plotW / bars.length;
     const barW = Math.min(54, slotW * 0.52);
 
@@ -1525,7 +1675,6 @@
       }
       c.fill();
 
-      // Value above bar
       c.fillStyle = "#e6edf3";
       c.font = "700 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
       c.textAlign = "center";
@@ -1535,7 +1684,6 @@
         : "--";
       c.fillText(valStr, cx, Math.max(12, y - 3));
 
-      // X-axis label
       c.fillStyle = "#c9d1d9";
       c.font = "600 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
       c.textBaseline = "top";
@@ -1558,7 +1706,6 @@
 
     spectralGraphsWrap.classList.remove("hidden");
 
-    // Shared Y-axis max across Supine & Stand LF/HF charts for direct visual comparison
     const allPower = [spSup?.lf, spSup?.hf, spStd?.lf, spStd?.hf].filter((v) => typeof v === "number" && Number.isFinite(v));
     const sharedPowerMax = allPower.length ? Math.max(...allPower) : null;
 
@@ -2032,12 +2179,11 @@
     }));
   }
 
-  // Exact Task Force / Kubios least-squares TINN on 7.8125 ms (1/128 s) histogram
   function computeHtiAndTinn(rr, meanRr) {
     const n = rr.length;
     if (n < 5) return { hti: null, tinn: null };
 
-    const bw = 1000 / 128; // 7.8125 ms
+    const bw = 1000 / 128;
     const bins = new Map();
     let bMin = Infinity, bMax = -Infinity;
 
@@ -2093,16 +2239,13 @@
       return err;
     }
 
-    // Coarse-to-fine search for optimal N (left) and M (right)
     const minSearchN = Math.max(50, (bMin + 0.5) * bw - 400);
     let bestN = X - bw, bestNErr = Infinity;
     for (let cand = minSearchN; cand <= X - bw * 0.5; cand += bw * 0.5) {
       const e = leftErr(cand);
       if (e < bestNErr) { bestNErr = e; bestN = cand; }
     }
-    const refineNLo = Math.max(50, bestN - bw);
-    const refineNHi = Math.min(X - 1, bestN + bw);
-    for (let cand = refineNLo; cand <= refineNHi; cand += 0.5) {
+    for (let cand = Math.max(50, bestN - bw); cand <= Math.min(X - 1, bestN + bw); cand += 0.5) {
       const e = leftErr(cand);
       if (e < bestNErr) { bestNErr = e; bestN = cand; }
     }
@@ -2113,9 +2256,7 @@
       const e = rightErr(cand);
       if (e < bestMErr) { bestMErr = e; bestM = cand; }
     }
-    const refineMLo = Math.max(X + 1, bestM - bw);
-    const refineMHi = bestM + bw;
-    for (let cand = refineMLo; cand <= refineMHi; cand += 0.5) {
+    for (let cand = Math.max(X + 1, bestM - bw); cand <= bestM + bw; cand += 0.5) {
       const e = rightErr(cand);
       if (e < bestMErr) { bestMErr = e; bestM = cand; }
     }
@@ -2176,7 +2317,6 @@
     return out;
   }
 
-  // Full Welch's Periodogram (Peak Hz, Power ms2, Power log, Power %, Power n.u., LF/HF)
   function computeSpectralMetrics(winBeats) {
     if (winBeats.length < 20) return null;
     const t0 = winBeats[0].rr_time_s;
@@ -2196,7 +2336,7 @@
       resampled[i] = interp(t0 + i * dt);
     }
 
-    const M = 512; // 128 s at 4 Hz
+    const M = 512;
     const halfBins = (M >> 1) + 1;
     const psd = new Array(halfBins).fill(0);
 
@@ -2279,11 +2419,9 @@
     const rr = winBeats.map((b) => b.rr_clean);
     const meanRr = rr.reduce((a, b) => a + b, 0) / n;
 
-    // SDNN
     const sumVar = rr.reduce((acc, v) => acc + (v - meanRr) ** 2, 0);
     const sdnn = Math.sqrt(sumVar / (n - 1));
 
-    // Beat-to-beat instantaneous HR -> Mean HR, STD HR, Min/Max HR (5-beat moving avg)
     const hrArr = rr.map((v) => 60000 / v);
     const meanHr = hrArr.reduce((a, b) => a + b, 0) / n;
     const hrVar = hrArr.reduce((acc, v) => acc + (v - meanHr) ** 2, 0) / (n - 1);
@@ -2299,7 +2437,6 @@
       if (avg > maxHr) maxHr = avg;
     }
 
-    // Successive differences -> RMSSD, NN50 (NNxx), pNN50 (pNNxx), Poincaré SD1/SD2
     const diffs = [];
     let sumSqDiff = 0;
     let nn50 = 0;
@@ -2324,10 +2461,8 @@
     const sd1Norm = sdSum > 0 ? sd1 / sdSum : 0;
     const sd2Norm = sdSum > 0 ? sd2 / sdSum : 0;
 
-    // Geometric: HRV Triangular Index & TINN
     const { hti, tinn } = computeHtiAndTinn(rr, meanRr);
 
-    // Baevsky Stress Index (50 ms bins -> raw SI & Kubios sqrt(SI))
     const siBins = new Map();
     let modalBin = 0, modalCount = 0;
     let minRr = rr[0], maxRr = rr[0];
@@ -2348,7 +2483,6 @@
     const siRaw = mxdmnSec > 0 ? amoPct / (2 * moSec * mxdmnSec) : null;
     const stressIndex = siRaw !== null ? Math.sqrt(siRaw) : null;
 
-    // PNS Index & SNS Index (3-parameter Nunan/Kubios standardized model)
     const pnsIndex = (
       ((meanRr - 926) / 90) +
       ((rmssd - 42) / 15) +
@@ -2425,9 +2559,10 @@
     };
   }
 
-  // --- Merged Baseline Calculation (Google Drive baselines.csv + Local History) ---
-  function getPersonalBaseline(currentSession, sourceKey) {
-    const currentDay = localDateIsoStr(currentSession.dateIso);
+  // --- Merged Baseline + Monday-to-Today HRV Trajectory ---
+  function getPersonalBaselineAndWeekHrv(currentSession, sourceKey) {
+    const weekBounds = getWeekBoundsMonToSun(currentSession.dateIso);
+    const currentDay = weekBounds.todayIso;
     const refMs = new Date(`${currentDay}T12:00:00`).getTime();
     const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
     const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
@@ -2462,6 +2597,7 @@
 
     const vals30 = [];
     const vals7 = [];
+    const monToTodayPairs = [];
     let driveUsed = 0;
 
     for (const [d, item] of byDate.entries()) {
@@ -2471,9 +2607,17 @@
       vals30.push(item.val);
       if (item.fromDrive) driveUsed++;
       if (diff <= sevenDaysMs) vals7.push(item.val);
+      if (d >= weekBounds.monIso && d < currentDay) {
+        monToTodayPairs.push({ date: d, val: item.val });
+      }
     }
 
     const todayVal = currentSession.summary?.[sourceKey]?.lnRmssd;
+    if (typeof todayVal === "number" && !Number.isNaN(todayVal)) {
+      monToTodayPairs.push({ date: currentDay, val: todayVal });
+    }
+    monToTodayPairs.sort((a, b) => a.date.localeCompare(b.date));
+
     const weekWithToday = typeof todayVal === "number" && !Number.isNaN(todayVal)
       ? [...vals7, todayVal]
       : vals7;
@@ -2485,18 +2629,29 @@
       roll7Cv = (Math.sqrt(v7) / roll7Mean) * 100;
     }
 
-    if (vals30.length < 3) {
-      return { available: false, n: vals30.length, driveUsed, mu: null, sd: null, roll7Mean, roll7Cv };
+    let mu = null, sd = null, available = false;
+    if (vals30.length >= 3) {
+      mu = vals30.reduce((a, b) => a + b, 0) / vals30.length;
+      const variance = vals30.reduce((acc, v) => acc + (v - mu) ** 2, 0) / (vals30.length - 1);
+      sd = Math.max(Math.sqrt(variance), 0.05);
+      available = true;
     }
-    const mu = vals30.reduce((a, b) => a + b, 0) / vals30.length;
-    const variance = vals30.reduce((acc, v) => acc + (v - mu) ** 2, 0) / (vals30.length - 1);
-    const sd = Math.max(Math.sqrt(variance), 0.05);
 
-    return { available: true, n: vals30.length, driveUsed, mu, sd, roll7Mean, roll7Cv };
+    return {
+      available,
+      n: vals30.length,
+      driveUsed,
+      mu,
+      sd,
+      roll7Mean,
+      roll7Cv,
+      weekBounds,
+      monToTodayPairs
+    };
   }
 
-  // --- Marathon & Ironman Distance Models + 7-Day Rolling Override ---
-  function computeAllChallengeModels(session) {
+  // --- Weekly Distance Models (Mon -> Sun, HRV Variation, Done Since Monday, 50%..110% Bounds) ---
+  function computeWeeklyModels(session) {
     const s = session.summary;
     const isSeated = s.proto === "seated";
     let sourceKey = isSeated ? "seated" : challengeSource;
@@ -2512,177 +2667,168 @@
     const score = m.hrvScore;
     const artPct = m.artPct || 0;
 
-    const block = challengePrefs.trainingBlock === "marathon" ? "marathon" : "ironman";
-    const sessType = challengePrefs.sessionType === "weekend" ? "weekend" : "weekday";
-    const isWeekend = sessType === "weekend";
-    const isIronman = block === "ironman";
+    const block = ["personal", "ironman", "marathon"].includes(challengePrefs.trainingBlock)
+      ? challengePrefs.trainingBlock
+      : "personal";
+    const blockLabel = WEEKLY_PRESETS[block].label;
 
-    const baseRun = Math.max(2, Number(challengePrefs.baseRun) || (isWeekend ? 24 : 12));
-    const baseBike = Math.max(10, Number(challengePrefs.baseBike) || (isWeekend ? (isIronman ? 120 : 90) : (isIronman ? 55 : 50)));
-    const baseSwim = Math.max(0.5, Number(challengePrefs.baseSwim) || (isWeekend ? (isIronman ? 3.8 : 3.0) : (isIronman ? 3.0 : 2.5)));
+    const baseSwim = Math.max(0, Number(challengePrefs.baseSwim) || 0);
+    const baseBike = Math.max(0, Number(challengePrefs.baseBike) || 0);
+    const baseRun = Math.max(0, Number(challengePrefs.baseRun) || 0);
 
-    const histBase = getPersonalBaseline(session, sourceKey);
-    const usePersonal = challengePrefs.baselineMode !== "manual" && histBase.available;
-    const mu = usePersonal ? histBase.mu : (Number(challengePrefs.manualMu) || 4.30);
-    const sd = Math.max(0.05, usePersonal ? histBase.sd : (Number(challengePrefs.manualSd) || 0.25));
+    const doneSwim = Math.max(0, Number(challengePrefs.doneSwim) || 0);
+    const doneBike = Math.max(0, Number(challengePrefs.doneBike) || 0);
+    const doneRun = Math.max(0, Number(challengePrefs.doneRun) || 0);
+
+    const histBase = getPersonalBaselineAndWeekHrv(session, sourceKey);
+    const usePersonalHrv = challengePrefs.baselineMode !== "manual" && histBase.available;
+    const mu = usePersonalHrv ? histBase.mu : (Number(challengePrefs.manualMu) || 4.30);
+    const sd = Math.max(0.05, usePersonalHrv ? histBase.sd : (Number(challengePrefs.manualSd) || 0.25));
     const swcLo = mu - 0.5 * sd;
     const swcHi = mu + 0.5 * sd;
 
-    const rawZ = (ln - mu) / sd;
-    const zClamped = clamp(rawZ, -2, 2);
+    const todayZ = (ln - mu) / sd;
+    const monToToday = histBase.monToTodayPairs;
+    const weekN = monToToday.length;
 
-    const bikeRatio = baseBike / baseRun;
-    const swimRatio = baseSwim / baseRun;
-    const m1RunMin = isWeekend ? 12 : 6;
-    const m1RunMax = isWeekend ? (isIronman ? 29 : 34) : 18;
-    const m1Slope = isWeekend ? 16 : 8;
-    const m1Run = roundHalf(clamp((ln - 3.0) * m1Slope, m1RunMin, m1RunMax));
-    const m1Bike = roundHalf(m1Run * bikeRatio);
-    const m1Swim = roundTenth(m1Run * swimRatio);
+    let weekMeanLn = ln;
+    let weekMeanZ = todayZ;
+    let weekCvPct = null;
+    let deltaZ = null;
 
-    const zStep = isWeekend ? 0.20 : 0.25;
-    const mult = 1 + zStep * zClamped;
-    const m2RunRaw = baseRun * mult;
-    const m2Run = roundHalf(isWeekend && isIronman ? Math.min(30, m2RunRaw) : m2RunRaw);
-    const m2Bike = roundHalf(baseBike * mult);
-    const m2Swim = roundTenth(baseSwim * mult);
+    if (weekN >= 2) {
+      const vals = monToToday.map((p) => p.val);
+      weekMeanLn = vals.reduce((a, b) => a + b, 0) / weekN;
+      weekMeanZ = (weekMeanLn - mu) / sd;
+      const variance = vals.reduce((acc, v) => acc + (v - weekMeanLn) ** 2, 0) / (weekN - 1);
+      weekCvPct = weekMeanLn > 0 ? (Math.sqrt(variance) / weekMeanLn) * 100 : 0;
 
-    let tierKey = rawZ < -1.0 ? "RED" : rawZ < -0.5 ? "AMBER" : rawZ <= 0.5 ? "GREEN" : "SUPER";
+      const prevLn = vals[vals.length - 2];
+      deltaZ = todayZ - ((prevLn - mu) / sd);
+    }
+
+    let effZ = weekN >= 2 ? (0.60 * todayZ + 0.40 * weekMeanZ) : todayZ;
+    let variationPenalty = 0;
+    if (weekCvPct !== null && weekCvPct > 5.0) {
+      variationPenalty += clamp((weekCvPct - 5.0) * 0.08, 0, 0.50);
+    }
+    if (deltaZ !== null && deltaZ < -0.5) {
+      variationPenalty += clamp(Math.abs(deltaZ + 0.5) * 0.15, 0, 0.30);
+    }
+    effZ -= variationPenalty;
+
+    const daysLeft = histBase.weekBounds.daysLeft;
+
+    function buildSportTargets(mult) {
+      const calcOne = (base, done) => {
+        const target = roundTenth(base * mult);
+        const rem = roundTenth(Math.max(0, target - done));
+        const perDay = daysLeft > 0 ? roundTenth(rem / daysLeft) : rem;
+        return { base, target, done: roundTenth(done), rem, perDay, met: base > 0 && rem <= 0 };
+      };
+      return {
+        mult,
+        pctLabel: `${Math.round(mult * 100)}%`,
+        swim: calcOne(baseSwim, doneSwim),
+        bike: calcOne(baseBike, doneBike),
+        run: calcOne(baseRun, doneRun)
+      };
+    }
+
+    // Model 1: Direct Formula (50% min .. 100% at ln=4.3 .. 110% max at ln>=4.7)
+    const m1Mult = ln >= 4.3
+      ? 1.00 + 0.10 * clamp((ln - 4.3) / 0.4, 0, 1)
+      : 1.00 - 0.50 * clamp((4.3 - ln) / 1.0, 0, 1);
+    const m1 = buildSportTargets(m1Mult);
+
+    // Model 2: Continuous Z-Score Curve (50% at z<=-2.0, 100% at z=0, 110% at z>=+1.5)
+    const m2Mult = effZ >= 0
+      ? 1.00 + 0.10 * clamp(effZ / 1.5, 0, 1)
+      : 1.00 + 0.50 * clamp(effZ / 2.0, -1, 0);
+    const m2 = buildSportTargets(m2Mult);
+
+    // Model 3: SWC Tier (50% Red / 75% Amber / 100% Green / 110% Super-Green + 7d Override)
+    let tierKey = effZ < -1.0 ? "RED" : effZ < -0.5 ? "AMBER" : effZ <= 0.5 ? "GREEN" : "SUPER";
     let overrideNote = "";
 
-    if (usePersonal && histBase.roll7Mean !== null) {
+    if (usePersonalHrv && histBase.roll7Mean !== null) {
       if (histBase.roll7Mean < swcLo && histBase.roll7Cv !== null && histBase.roll7Cv >= 8.0) {
         if (tierKey !== "RED") {
           tierKey = "RED";
-          overrideNote = `7-day trend override -> RED: 7d mean (${fmt(histBase.roll7Mean, 2)}) is below SWC (${fmt(swcLo, 2)}) with elevated CV (${fmt(histBase.roll7Cv, 1)}%).`;
+          overrideNote = `7-day trend override -> RED (50%): 7d mean (${fmt(histBase.roll7Mean, 2)}) below SWC (${fmt(swcLo, 2)}) with high CV (${fmt(histBase.roll7Cv, 1)}%).`;
         }
       } else if (histBase.roll7Mean < swcLo && (tierKey === "GREEN" || tierKey === "SUPER")) {
         tierKey = "AMBER";
-        overrideNote = `7-day trend override -> AMBER: 7d mean (${fmt(histBase.roll7Mean, 2)}) remains below SWC (${fmt(swcLo, 2)}); hold intensity until trend rebounds.`;
-      } else if ((tierKey === "AMBER" || tierKey === "RED") && histBase.roll7Mean >= swcLo && (histBase.roll7Cv === null || histBase.roll7Cv < 8.0)) {
-        overrideNote = `Single-day dip while 7d mean (${fmt(histBase.roll7Mean, 2)}) stays inside SWC — keep today easy aerobic and reassess tomorrow.`;
+        overrideNote = `7-day trend override -> AMBER (75%): 7d mean (${fmt(histBase.roll7Mean, 2)}) remains below SWC (${fmt(swcLo, 2)}).`;
       }
     }
 
-    let m3;
-    if (tierKey === "RED") {
-      if (isWeekend) {
-        m3 = {
-          tier: "RED", cls: "tier-red", zone: "Below -1.0 SD",
-          run: "Postpone", runSub: "Wait 24–48h", runDim: true,
-          bike: `${fmt(roundHalf(baseBike * (isIronman ? 0.375 : 0.445)), 1)} km`, bikeSub: "Easy Z1 or Rest", bikeDim: false,
-          swim: `${fmt(roundTenth(baseSwim * (isIronman ? 0.53 : 0.60)), 1)} km`, swimSub: "Easy drills", swimDim: false,
-          action: "Do not force a weekend long session. Prioritize sleep, carbs, and zero-impact recovery."
-        };
-      } else {
-        m3 = {
-          tier: "RED", cls: "tier-red", zone: "Below -1.0 SD",
-          run: "Rest", runSub: "Zero impact", runDim: true,
-          bike: `${fmt(roundHalf(baseBike * (isIronman ? 0.55 : 0.50)), 1)} km`, bikeSub: "Z1 spin or Rest", bikeDim: false,
-          swim: `${fmt(roundTenth(baseSwim * 0.60), 1)} km`, swimSub: "Easy Z1", swimDim: false,
-          action: "Recovery day — Rest, easy Zone 1 spin, or light swim only. Skip running."
-        };
-      }
-    } else if (tierKey === "AMBER") {
-      if (isWeekend) {
-        m3 = {
-          tier: "AMBER", cls: "tier-amber", zone: "-1.0 to -0.5 SD",
-          run: `${fmt(roundHalf(baseRun * 0.67), 1)} km`, runSub: isIronman ? "Easy Z2 or Bike" : "Easy Z2 only", runDim: false,
-          bike: `${fmt(roundHalf(baseBike * (isIronman ? 0.79 : 0.78)), 1)} km`, bikeSub: "Flat Z2 (no brick)", bikeDim: false,
-          swim: `${fmt(roundTenth(baseSwim * (isIronman ? 0.79 : 0.80)), 1)} km`, swimSub: "Steady aerobic", swimDim: false,
-          action: "Keep weekend volume strictly Zone 2. Skip brick runs and race-pace surges."
-        };
-      } else if (isIronman) {
-        m3 = {
-          tier: "AMBER", cls: "tier-amber", zone: "-1.0 to -0.5 SD",
-          run: "Skip", runSub: "Protect legs", runDim: true,
-          bike: `${fmt(roundHalf(baseBike * 0.82), 1)} km`, bikeSub: "Strict Z1–Z2", bikeDim: false,
-          swim: `${fmt(roundTenth(baseSwim * 0.83), 1)} km`, swimSub: "Aerobic Z2", swimDim: false,
-          action: "Ironman protection rule — swap running for Zone 1–2 bike or swim; postpone intervals 24h."
-        };
-      } else {
-        m3 = {
-          tier: "AMBER", cls: "tier-amber", zone: "-1.0 to -0.5 SD",
-          run: `${fmt(roundHalf(baseRun * 0.67), 1)} km`, runSub: "Easy Z1 only", runDim: false,
-          bike: `${fmt(roundHalf(baseBike * 0.80), 1)} km`, bikeSub: "Easy Z1–Z2", bikeDim: false,
-          swim: `${fmt(roundTenth(baseSwim * 0.80), 1)} km`, swimSub: "Easy Z1–Z2", swimDim: false,
-          action: "Marathon build — easy Zone 1 jog only if legs feel mechanically fresh, otherwise cross-train."
-        };
-      }
-    } else if (tierKey === "GREEN") {
-      if (isWeekend) {
-        m3 = {
-          tier: "GREEN", cls: "tier-green", zone: "Inside SWC (±0.5 SD)",
-          run: `${fmt(roundHalf(baseRun), 1)} km`, runSub: "Steady long run", runDim: false,
-          bike: `${fmt(roundHalf(baseBike), 1)} km`, bikeSub: isIronman ? "+20m Z2 brick" : "Endurance ride", bikeDim: false,
-          swim: `${fmt(roundTenth(baseSwim), 1)} km`, swimSub: "Continuous / sets", swimDim: false,
-          action: "Normal readiness — complete planned long session with race nutrition practice."
-        };
-      } else {
-        m3 = {
-          tier: "GREEN", cls: "tier-green", zone: "Inside SWC (±0.5 SD)",
-          run: `${fmt(roundHalf(baseRun), 1)} km`, runSub: "Planned / tempo", runDim: false,
-          bike: `${fmt(roundHalf(baseBike), 1)} km`, bikeSub: "Planned / sweet-spot", bikeDim: false,
-          swim: `${fmt(roundTenth(baseSwim), 1)} km`, swimSub: "Planned main set", swimDim: false,
-          action: "Normal adaptation — full green light for your scheduled weekday session."
-        };
-      }
-    } else {
-      if (isWeekend) {
-        const superLongRun = isIronman ? roundHalf(Math.min(29, baseRun * 1.21)) : roundHalf(baseRun * 1.33);
-        m3 = {
-          tier: "SUPER-GREEN", cls: "tier-super", zone: "Above +0.5 SD",
-          run: `${fmt(superLongRun, 1)} km`, runSub: isIronman ? "Capped ≤29 km" : "Fast-finish MP", runDim: false,
-          bike: `${fmt(roundHalf(baseBike * (isIronman ? 1.29 : 1.28)), 1)} km`, bikeSub: isIronman ? "+4–6 km brick" : "Strong aerobic", bikeDim: false,
-          swim: `${fmt(roundTenth(baseSwim * (isIronman ? 1.08 : 1.17)), 1)} km`, swimSub: "Race-pace blocks", swimDim: false,
-          action: isIronman
-            ? "Peak readiness — prime day for race-specific IM bike watts + brick (run capped to protect recovery)."
-            : "Peak readiness — prime day for peak marathon long run with marathon-pace closing kilometres."
-        };
-      } else {
-        m3 = {
-          tier: "SUPER-GREEN", cls: "tier-super", zone: "Above +0.5 SD",
-          run: `${fmt(roundHalf(baseRun * (isIronman ? 1.30 : 1.33)), 1)} km`, runSub: "Threshold / MP", runDim: false,
-          bike: `${fmt(roundHalf(baseBike * (isIronman ? 1.32 : 1.30)), 1)} km`, bikeSub: "FTP / threshold", bikeDim: false,
-          swim: `${fmt(roundTenth(baseSwim * (isIronman ? 1.17 : 1.20)), 1)} km`, swimSub: "CSS threshold", swimDim: false,
-          action: "Peak readiness — ideal window for quality threshold, VO2max, or race-pace intervals (confirm fresh legs)."
-        };
-      }
-    }
+    const tierMeta = {
+      RED:   { tier: "RED",         cls: "tier-red",   zone: "Below -1.0 SD",     mult: 0.50, action: "Really bad shape — weekly load floored at 50% of baseline. Prioritize sleep, fueling, and easy Z1 recovery." },
+      AMBER: { tier: "AMBER",       cls: "tier-amber", zone: "-1.0 to -0.5 SD",   mult: 0.75, action: "Suppressed readiness — weekly load trimmed to 75%. Keep remaining kilometres Zone 1–2 and favour Swim/Bike." },
+      GREEN: { tier: "GREEN",       cls: "tier-green", zone: "Inside SWC (±0.5)", mult: 1.00, action: "Okay / normal readiness — hold exact 100% weekly baseline distance through Sunday." },
+      SUPER: { tier: "SUPER-GREEN", cls: "tier-super", zone: "Above +0.5 SD",     mult: 1.10, action: "Very good shape — weekly load boosted to maximum +10% (110%). Prime window for quality sets." }
+    }[tierKey];
+
+    const m3 = {
+      ...tierMeta,
+      ...buildSportTargets(tierMeta.mult)
+    };
 
     const alerts = [];
     if (artPct > 5) {
-      alerts.push(`Artifact veto: ${fmt(artPct, 1)}% artifacts (>5%). Repeat recording before trusting targets.`);
+      alerts.push(`Artifact veto: ${fmt(artPct, 1)}% artifacts (>5%). Repeat recording before adjusting weekly targets.`);
     }
-    if (rawZ > 1.5) {
-      alerts.push(`High spike check (z = +${fmt(rawZ, 2)}): Confirm normal HR and fresh legs — if fatigued, hold at Green or Amber.`);
+    if (todayZ > 1.5) {
+      alerts.push(`High spike check (z = +${fmt(todayZ, 2)}): Confirm normal HR and fresh legs before pushing to +10%.`);
     }
     if (!isSeated && sourceKey === "supine" && s.deltaLnRmssd !== null && s.deltaLnRmssd >= -0.05 && s.supine?.hr < 50) {
-      alerts.push(`Possible supine parasympathetic saturation (low supine HR ${fmt(s.supine.hr, 1)} bpm & Δln ${fmt(s.deltaLnRmssd, 2)}): tap "Stand" above for cleaner fatigue tracking.`);
+      alerts.push(`Possible supine parasympathetic saturation (HR ${fmt(s.supine.hr, 1)} bpm, Δln ${fmt(s.deltaLnRmssd, 2)}): tap "Stand" above for cleaner fatigue tracking.`);
+    }
+    if (block === "personal" && baseSwim === 0 && baseBike === 0 && baseRun === 0) {
+      alerts.push(`Personal Build has no non-zero weekly history yet — populate weekly_distances.csv in Google Drive and tap Sync Drive.`);
     }
 
     return {
       valid: true,
       sourceKey,
       block,
-      blockLabel: TRAINING_PRESETS[block].label,
-      sessType,
-      sessLabel: isWeekend ? "Weekend Long" : "Weekday",
+      blockLabel,
       ln, score, artPct,
-      baseRun, baseBike, baseSwim,
       mu, sd, swcLo, swcHi,
-      usePersonal,
+      usePersonalHrv,
       histN: histBase.n,
       driveUsed: histBase.driveUsed,
       roll7Mean: histBase.roll7Mean,
       roll7Cv: histBase.roll7Cv,
-      rawZ, zClamped, zStep, mult,
+      weekBounds: histBase.weekBounds,
+      weekN, weekMeanLn, weekMeanZ, weekCvPct, deltaZ, todayZ, variationPenalty, effZ,
       alerts,
       overrideNote,
-      m1: { run: m1Run, bike: m1Bike, swim: m1Swim, slope: m1Slope, min: m1RunMin, max: m1RunMax },
-      m2: { run: m2Run, bike: m2Bike, swim: m2Swim },
-      m3
+      m1, m2, m3
     };
+  }
+
+  function renderSportPillHtml(sportLabel, spObj) {
+    if (spObj.base <= 0) {
+      return `
+        <div class="dist-pill">
+          <div class="sport">${sportLabel}</div>
+          <div class="km">--</div>
+          <div class="sub">No base</div>
+        </div>
+      `;
+    }
+    const mainTxt = spObj.met ? "Done ✓" : `${fmt(spObj.rem, 1)} km`;
+    const mainCls = spObj.met ? "km km-done" : "km";
+    return `
+      <div class="dist-pill">
+        <div class="sport">${sportLabel} left</div>
+        <div class="${mainCls}">${mainTxt}</div>
+        <div class="sub">${fmt(spObj.done, 1)} / ${fmt(spObj.target, 1)} km</div>
+        <div class="sub2">${spObj.met ? "Target met" : `~${fmt(spObj.perDay, 1)} km/d`}</div>
+      </div>
+    `;
   }
 
   function renderModelCardHtml(key, res) {
@@ -2690,25 +2836,13 @@
       return `
         <div class="model-box ${res.m3.cls}">
           <div class="model-head">
-            <span class="model-name">Model 3 · SWC Tier (${res.blockLabel} ${res.sessLabel})</span>
+            <span class="model-name">Model 3 · SWC Tier (${res.m3.pctLabel} Weekly)</span>
             <span class="model-tag">${res.m3.tier} &middot; ${res.m3.zone}</span>
           </div>
           <div class="dist-grid">
-            <div class="dist-pill ${res.m3.runDim ? "dim" : ""}">
-              <div class="sport">Run</div>
-              <div class="km">${res.m3.run}</div>
-              <div class="sub">${res.m3.runSub}</div>
-            </div>
-            <div class="dist-pill ${res.m3.bikeDim ? "dim" : ""}">
-              <div class="sport">Bike</div>
-              <div class="km">${res.m3.bike}</div>
-              <div class="sub">${res.m3.bikeSub}</div>
-            </div>
-            <div class="dist-pill ${res.m3.swimDim ? "dim" : ""}">
-              <div class="sport">Swim</div>
-              <div class="km">${res.m3.swim}</div>
-              <div class="sub">${res.m3.swimSub}</div>
-            </div>
+            ${renderSportPillHtml("Swim", res.m3.swim)}
+            ${renderSportPillHtml("Bike", res.m3.bike)}
+            ${renderSportPillHtml("Run", res.m3.run)}
           </div>
           <div class="small">${res.m3.action}</div>
           ${res.overrideNote ? `<div class="override-pill">${res.overrideNote}</div>` : ""}
@@ -2720,16 +2854,16 @@
       return `
         <div class="model-box">
           <div class="model-head">
-            <span class="model-name">Model 2 · Z-Score Auto-Regulator</span>
-            <span class="model-tag">z = ${res.rawZ >= 0 ? "+" : ""}${fmt(res.rawZ, 2)} &middot; ${fmt(res.mult, 2)}&times;</span>
+            <span class="model-name">Model 2 · Continuous Z-Score (${res.m2.pctLabel} Weekly)</span>
+            <span class="model-tag">eff z = ${res.effZ >= 0 ? "+" : ""}${fmt(res.effZ, 2)}</span>
           </div>
           <div class="dist-grid">
-            <div class="dist-pill"><div class="sport">Run</div><div class="km">${fmt(res.m2.run, 1)} km</div></div>
-            <div class="dist-pill"><div class="sport">Bike</div><div class="km">${fmt(res.m2.bike, 1)} km</div></div>
-            <div class="dist-pill"><div class="sport">Swim</div><div class="km">${fmt(res.m2.swim, 1)} km</div></div>
+            ${renderSportPillHtml("Swim", res.m2.swim)}
+            ${renderSportPillHtml("Bike", res.m2.bike)}
+            ${renderSportPillHtml("Run", res.m2.run)}
           </div>
           <div class="small">
-            ${res.sessLabel} base &times; (1 + ${res.zStep} &times; clamp(z, &minus;2, +2)) using &mu;=${fmt(res.mu, 2)}, SD=${fmt(res.sd, 2)}.
+            Smooth curve anchored at 50% (z &le; &minus;2.0), 100% (z = 0), and 110% max (z &ge; +1.5).
           </div>
         </div>
       `;
@@ -2738,16 +2872,16 @@
     return `
       <div class="model-box">
         <div class="model-head">
-          <span class="model-name">Model 1 · Anchored Direct Formula</span>
+          <span class="model-name">Model 1 · Direct Formula (${res.m1.pctLabel} Weekly)</span>
           <span class="model-tag">No Baseline Needed</span>
         </div>
         <div class="dist-grid">
-          <div class="dist-pill"><div class="sport">Run</div><div class="km">${fmt(res.m1.run, 1)} km</div></div>
-          <div class="dist-pill"><div class="sport">Bike</div><div class="km">${fmt(res.m1.bike, 1)} km</div></div>
-          <div class="dist-pill"><div class="sport">Swim</div><div class="km">${fmt(res.m1.swim, 1)} km</div></div>
+          ${renderSportPillHtml("Swim", res.m1.swim)}
+          ${renderSportPillHtml("Bike", res.m1.bike)}
+          ${renderSportPillHtml("Run", res.m1.run)}
         </div>
         <div class="small">
-          Formula: clamp((${fmt(res.ln, 2)} &minus; 3.0) &times; ${res.m1.slope}, ${res.m1.min}, ${res.m1.max}) km scaled to your ${res.blockLabel} ${res.sessLabel} Bike/Swim ratios.
+          Direct scaling from ln(rMSSD) = ${fmt(res.ln, 2)} clamped to 50%–110% of your weekly base.
         </div>
       </div>
     `;
@@ -2761,33 +2895,44 @@
     srcSupineBtn.className = challengeSource === "supine" ? "active-rr" : "";
     srcStandBtn.className = challengeSource === "stand" ? "active-rr" : "";
 
-    const res = computeAllChallengeModels(session);
+    const res = computeWeeklyModels(session);
     if (!res.valid) {
       modelsSummaryBadge.textContent = "N/A";
       modelsSummaryBadge.className = "badge";
-      challengeSubtitle.textContent = "Not enough beats in the analysis window to calculate training distances.";
+      challengeSubtitle.textContent = "Not enough beats in the analysis window to calculate weekly distances.";
       baselineStatusNote.textContent = "";
+      weeklyHrvMetaBox.classList.add("hidden");
       challengeGuardrail.classList.add("hidden");
       challengeModelsOut.innerHTML = "";
       return;
     }
 
-    modelsSummaryBadge.textContent = `${res.m3.tier} · z ${res.rawZ >= 0 ? "+" : ""}${fmt(res.rawZ, 1)}`;
+    modelsSummaryBadge.textContent = `${res.m3.tier} · ${res.m3.pctLabel}`;
     modelsSummaryBadge.className = res.m3.tier === "GREEN" || res.m3.tier === "SUPER-GREEN" ? "badge ok" : "badge warn";
 
     const srcLabel = res.sourceKey.charAt(0).toUpperCase() + res.sourceKey.slice(1);
-    challengeSubtitle.textContent = `Using ${srcLabel} ln(rMSSD) = ${fmt(res.ln, 2)} · ${res.blockLabel} ${res.sessLabel}`;
+    challengeSubtitle.textContent = `${res.blockLabel} · ${srcLabel} ln(rMSSD) = ${fmt(res.ln, 2)}`;
 
     const rollTxt = res.roll7Mean !== null
       ? ` · 7d mean: ${fmt(res.roll7Mean, 2)} (CV ${fmt(res.roll7Cv, 1)}%)`
       : "";
 
-    if (res.usePersonal) {
-      const origin = res.driveUsed > 0 ? `Google Drive (${res.driveUsed}) + Local` : "Local history";
-      baselineStatusNote.textContent = `Active: 30-day ${res.sourceKey} baseline [${origin}, n=${res.histN}] · μ=${fmt(res.mu, 2)}, SD=${fmt(res.sd, 2)} · SWC [${fmt(res.swcLo, 2)}–${fmt(res.swcHi, 2)}]${rollTxt}.`;
+    if (res.usePersonalHrv) {
+      const origin = res.driveUsed > 0 ? `Drive (${res.driveUsed}) + Local` : "Local";
+      baselineStatusNote.textContent = `30-day ${res.sourceKey} HRV baseline [${origin}, n=${res.histN}]: μ=${fmt(res.mu, 2)}, SD=${fmt(res.sd, 2)} · SWC [${fmt(res.swcLo, 2)}–${fmt(res.swcHi, 2)}]${rollTxt}.`;
     } else {
-      baselineStatusNote.textContent = `Active: Test baseline (μ=${fmt(res.mu, 2)}, SD=${fmt(res.sd, 2)}, SWC [${fmt(res.swcLo, 2)}–${fmt(res.swcHi, 2)}]) · ${res.histN}/3 prior clean ${res.sourceKey} days available${rollTxt}.`;
+      baselineStatusNote.textContent = `Test HRV baseline (μ=${fmt(res.mu, 2)}, SD=${fmt(res.sd, 2)}, SWC [${fmt(res.swcLo, 2)}–${fmt(res.swcHi, 2)}]) · ${res.histN}/3 prior clean ${res.sourceKey} days${rollTxt}.`;
     }
+
+    const wb = res.weekBounds;
+    const cvTxt = res.weekCvPct !== null ? ` · Weekly CV ${fmt(res.weekCvPct, 1)}%` : "";
+    const dzTxt = res.deltaZ !== null ? ` · Δz ${res.deltaZ >= 0 ? "+" : ""}${fmt(res.deltaZ, 2)}` : "";
+    const penTxt = res.variationPenalty > 0 ? ` · Variation penalty −${fmt(res.variationPenalty, 2)}` : "";
+    weeklyHrvMetaBox.classList.remove("hidden");
+    weeklyHrvMetaBox.innerHTML = `
+      <strong>Week Mon ${wb.monDmy} &rarr; Sun ${wb.sunDmy}</strong> (${wb.dayName} &middot; ${wb.daysLeft} day${wb.daysLeft > 1 ? "s" : ""} left)<br>
+      Mon–Today HRV (n=${res.weekN}): today z=${res.todayZ >= 0 ? "+" : ""}${fmt(res.todayZ, 2)}, week mean z=${res.weekMeanZ >= 0 ? "+" : ""}${fmt(res.weekMeanZ, 2)}${cvTxt}${dzTxt}${penTxt} &rarr; <strong>effective z = ${res.effZ >= 0 ? "+" : ""}${fmt(res.effZ, 2)}</strong>.
+    `;
 
     if (res.alerts.length) {
       challengeGuardrail.classList.remove("hidden");
@@ -2893,7 +3038,7 @@
   function buildEmailSummary(session) {
     const day = localDateDmyStr(session.dateIso);
     const s = session.summary;
-    const ch = computeAllChallengeModels(session);
+    const ch = computeWeeklyModels(session);
     const baseLine = buildBaselineLine(session);
     const primary = s.proto === "seated" ? s.seated : s.supine;
 
@@ -2926,12 +3071,12 @@
     }
 
     if (ch.valid) {
-      const rollSummary = ch.roll7Mean !== null ? `, 7d=${fmt(ch.roll7Mean, 2)} (CV ${fmt(ch.roll7Cv, 1)}%)` : "";
+      const wb = ch.weekBounds;
       lines.push(``);
-      lines.push(`TRAINING PRESCRIPTION (${ch.blockLabel} ${ch.sessLabel} | ${ch.sourceKey} ln=${fmt(ch.ln, 2)}, z=${fmt(ch.rawZ, 2)}${rollSummary}):`);
-      lines.push(`Model 3 (SWC Tier — ${ch.m3.tier}): Run ${ch.m3.run} | Bike ${ch.m3.bike} | Swim ${ch.m3.swim}`);
-      lines.push(`Model 2 (Z-Score ${fmt(ch.mult, 2)}x): Run ${fmt(ch.m2.run, 1)} km | Bike ${fmt(ch.m2.bike, 1)} km | Swim ${fmt(ch.m2.swim, 1)} km`);
-      lines.push(`Model 1 (Direct): Run ${fmt(ch.m1.run, 1)} km | Bike ${fmt(ch.m1.bike, 1)} km | Swim ${fmt(ch.m1.swim, 1)} km`);
+      lines.push(`WEEKLY PRESCRIPTION (${ch.blockLabel} | Mon ${wb.monDmy}-Sun ${wb.sunDmy}, ${wb.daysLeft}d left | eff z=${fmt(ch.effZ, 2)}):`);
+      lines.push(`Model 3 (${ch.m3.tier} ${ch.m3.pctLabel}): Swim ${fmt(ch.m3.swim.rem, 1)} km left (${fmt(ch.m3.swim.done, 1)}/${fmt(ch.m3.swim.target, 1)}) | Bike ${fmt(ch.m3.bike.rem, 1)} km left (${fmt(ch.m3.bike.done, 1)}/${fmt(ch.m3.bike.target, 1)}) | Run ${fmt(ch.m3.run.rem, 1)} km left (${fmt(ch.m3.run.done, 1)}/${fmt(ch.m3.run.target, 1)})`);
+      lines.push(`Model 2 (${ch.m2.pctLabel}): Swim ${fmt(ch.m2.swim.rem, 1)} km left | Bike ${fmt(ch.m2.bike.rem, 1)} km left | Run ${fmt(ch.m2.run.rem, 1)} km left`);
+      lines.push(`Model 1 (${ch.m1.pctLabel}): Swim ${fmt(ch.m1.swim.rem, 1)} km left | Bike ${fmt(ch.m1.bike.rem, 1)} km left | Run ${fmt(ch.m1.run.rem, 1)} km left`);
     }
 
     lines.push(``);
@@ -2983,9 +3128,7 @@
     const s = session.summary;
     const primary = s.proto === "seated" ? s.seated : s.supine;
 
-    timeSummaryBadge.textContent = primary
-      ? `RMSSD ${fmt(primary.rmssd, 1)} ms`
-      : "--";
+    timeSummaryBadge.textContent = primary ? `RMSSD ${fmt(primary.rmssd, 1)} ms` : "--";
     timeSummaryBadge.className = primary ? "badge ok" : "badge";
 
     if (primary) {
@@ -3077,7 +3220,6 @@
         </table>
       `;
 
-      // Extendable Part 2: Frequency-Domain Tables + Bar Graphs
       spectralContainer.innerHTML =
         renderSpectralTableForPosition("Supine 4m (Welch)", sup?.spectral) +
         renderSpectralTableForPosition("Stand 4m (Welch)", std?.spectral);
@@ -3118,7 +3260,7 @@
     const su = encodeURIComponent(subject);
     const bd = encodeURIComponent(body);
     window.location.href = `mailto:${to}?subject=${su}&body=${bd}`;
-    exportStatus.textContent = "Opening default email app with full HRV, spectral, prescription, and baseline line...";
+    exportStatus.textContent = "Opening default email app with full HRV, spectral, weekly prescription, and baseline line...";
   }
 
   // --- Local Storage History ---
@@ -3164,9 +3306,12 @@
     challengePrefs = {
       ...challengePrefs,
       selectedModel: modelSelect.value || "model3",
-      baseRun: Number(baseRunInput.value) || 12,
-      baseBike: Number(baseBikeInput.value) || 55,
-      baseSwim: Number(baseSwimInput.value) || 3.0,
+      baseSwim: Math.max(0, Number(baseSwimInput.value) || 0),
+      baseBike: Math.max(0, Number(baseBikeInput.value) || 0),
+      baseRun: Math.max(0, Number(baseRunInput.value) || 0),
+      doneSwim: Math.max(0, Number(doneSwimInput.value) || 0),
+      doneBike: Math.max(0, Number(doneBikeInput.value) || 0),
+      doneRun: Math.max(0, Number(doneRunInput.value) || 0),
       baselineMode: baselineModeSelect.value,
       manualMu: Number(manualMuInput.value) || 4.30,
       manualSd: Math.max(0.05, Number(manualSdInput.value) || 0.25)
@@ -3180,7 +3325,6 @@
   modeRrBtn.onclick = () => { graphMetric = "rr"; savePrefs(); updateGraphToggleUI(); };
   modeHrBtn.onclick = () => { graphMetric = "hr"; savePrefs(); updateGraphToggleUI(); };
 
-  // Re-render spectral bar charts immediately whenever the extendable section opens
   spectralDetails.addEventListener("toggle", () => {
     if (spectralDetails.open && latestSession) {
       requestAnimationFrame(() => drawSpectralCharts(latestSession));
@@ -3191,12 +3335,17 @@
   srcStandBtn.onclick = () => { challengeSource = "stand"; if (latestSession) renderChallengeModels(latestSession); };
 
   modelSelect.onchange = syncChallengeInputs;
-  blockPresetSelect.onchange = () => applyPresetDefaults(blockPresetSelect.value, challengePrefs.sessionType);
-  sessWeekdayBtn.onclick = () => applyPresetDefaults(challengePrefs.trainingBlock, "weekday");
-  sessWeekendBtn.onclick = () => applyPresetDefaults(challengePrefs.trainingBlock, "weekend");
+  blockPresetSelect.onchange = () => syncWeeklyBaseFromBlock(blockPresetSelect.value, false);
+  lastRowCurrentChk.onchange = () => {
+    challengePrefs.lastRowIsCurrentWeek = lastRowCurrentChk.checked;
+    syncWeeklyBaseFromBlock(challengePrefs.trainingBlock, false);
+  };
 
-  [baseRunInput, baseBikeInput, baseSwimInput, baselineModeSelect, manualMuInput, manualSdInput]
-    .forEach((el) => el.addEventListener("input", syncChallengeInputs));
+  [
+    baseSwimInput, baseBikeInput, baseRunInput,
+    doneSwimInput, doneBikeInput, doneRunInput,
+    baselineModeSelect, manualMuInput, manualSdInput
+  ].forEach((el) => el.addEventListener("input", syncChallengeInputs));
   baselineModeSelect.addEventListener("change", syncChallengeInputs);
 
   mailToInput.addEventListener("input", () => {
@@ -3209,7 +3358,7 @@
     savePrefs();
   };
 
-  syncDriveBtn.onclick = fetchDriveBaselines;
+  syncDriveBtn.onclick = fetchDriveData;
   saveDriveNowBtn.onclick = () => latestSession && saveSessionToGoogleDrive(latestSession, false);
   window.addEventListener("resize", () => {
     drawLiveGraph();
@@ -3235,7 +3384,7 @@
   drawLiveGraph();
   loadUserEndpoints().then(() => {
     if (driveUserName && driveToken && resolveDriveUrl(driveUserName).ok) {
-      fetchDriveBaselines();
+      fetchDriveData();
     }
   });
 })();
